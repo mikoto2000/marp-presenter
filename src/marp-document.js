@@ -21,9 +21,8 @@
       const parsed = this.parser.parseFromString(source, 'text/html');
       const parseError = parsed.querySelector?.('parsererror');
       if (parseError) throw new Error(`HTML parse failed: ${parseError.textContent}`);
-      const marpit = parsed.querySelector?.('.marpit');
-      const slides = Array.from(parsed.querySelectorAll?.('.marpit > svg[data-marpit-svg]') || []);
-      if (!marpit || !slides.length) throw new Error('The file is not recognized as Marp bare HTML.');
+      const slides = Array.from(parsed.querySelectorAll?.('body > svg[data-marpit-svg], .marpit > svg[data-marpit-svg]') || []);
+      if (!slides.length) throw new Error('The file is not recognized as Marp bare HTML.');
       const styles = Array.from(parsed.querySelectorAll?.('style') || []);
       return { slides, styles, metadata:{ slideCount:slides.length } };
     }
