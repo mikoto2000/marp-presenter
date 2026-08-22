@@ -37,6 +37,14 @@ test('highlighter enable and disable are idempotent', () => {
   assert.equal(model.highlighterEnabled, false);
 });
 
+test('new presentation resets strokes and generation', () => {
+  const model = new AnnotationModel();
+  model.start('old', .02, {x:0,y:0}, 0); model.clear(4);
+  model.reset();
+  assert.equal(model.strokes.size, 0);
+  assert.equal(model.generation, 0);
+});
+
 test('stroke ids are unique', () => {
   const model = new AnnotationModel(() => 'one');
   assert.equal(model.createId(), 'one');

@@ -29,11 +29,12 @@ test('state-sync captures slide, strokes and generation for reconnect', () => {
 
 test('validates and dispatches presentation source for presenter reconstruction', () => {
   const calls = [];
-  const message = { source:'marp-presentation-poc', type:'presentation-load', htmlSource:'<!doctype html>' };
+  const message = { source:'marp-presentation-poc', type:'presentation-load', presentationId:'deck-1', htmlSource:'<!doctype html>' };
   assert.equal(isMessage(message), true);
   applyMessage(message, { load:m => calls.push(m.htmlSource) });
   assert.deepEqual(calls, ['<!doctype html>']);
   assert.equal(isMessage({ ...message, htmlSource:3 }), false);
+  assert.equal(isMessage({ ...message, presentationId:'' }), false);
 });
 
 test('file origin policy uses opaque target and accepts null event origin', () => {
