@@ -18,8 +18,12 @@ test('P opens Presenter View and arrows navigate', () => {
   assert.equal(commandForKey({ key: 'ArrowRight', ctrlKey: false }), 'next');
 });
 
-test('Ctrl+I and Ctrl+M map to annotation commands', () => {
-  assert.equal(commandForKey({ key: 'i', ctrlKey: true }), 'toggle-highlighter');
+test('Ctrl+I enables and Escape disables the highlighter', () => {
+  assert.equal(commandForKey({ key: 'i', ctrlKey: true }), 'enable-highlighter');
+  assert.equal(commandForKey({ key: 'Escape', ctrlKey: false }), 'disable-highlighter');
+});
+
+test('Ctrl+M maps to clear', () => {
   assert.equal(commandForKey({ key: 'm', ctrlKey: true }), 'clear');
 });
 
