@@ -14,6 +14,9 @@
   function denormalizePoint(point, rect) {
     return { x: rect.left + point.x * rect.width, y: rect.top + point.y * rect.height };
   }
+  function projectStroke(stroke, rect) {
+    return { width: rect.width * stroke.widthRatio, points: stroke.points.map(p => denormalizePoint(p, rect)) };
+  }
 
   class AnnotationModel {
     constructor(idFactory) {
@@ -55,5 +58,5 @@
     }
   }
 
-  return { HIGHLIGHTER_STYLE, normalizePoint, denormalizePoint, AnnotationModel };
+  return { HIGHLIGHTER_STYLE, normalizePoint, denormalizePoint, projectStroke, AnnotationModel };
 });

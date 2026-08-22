@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizePoint, denormalizePoint, AnnotationModel } = require('../src/annotation.js');
+const { normalizePoint, denormalizePoint, projectStroke, AnnotationModel } = require('../src/annotation.js');
 
 const rect = { left: 100, top: 50, width: 400, height: 200 };
 
@@ -32,4 +32,10 @@ test('clear preserves highlighter mode and rejects older pending points', () => 
 test('stroke ids are unique', () => {
   const model = new AnnotationModel(() => 'one');
   assert.equal(model.createId(), 'one');
+});
+
+test('reprojects stroke from model after resize', () => {
+  const stroke = { widthRatio: .02, points: [{ x: .5, y: .5 }] };
+  assert.deepEqual(projectStroke(stroke, { left:0, top:0, width:400, height:200 }), { width:8, points:[{x:200,y:100}] });
+  assert.deepEqual(projectStroke(stroke, { left:0, top:0, width:800, height:400 }), { width:16, points:[{x:400,y:200}] });
 });
