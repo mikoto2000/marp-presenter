@@ -13,5 +13,8 @@ test('builds a single self-contained presentation tool HTML', () => {
   assert.match(html, /class AnnotationModel/);
   assert.match(html, /class MarpDocumentAdapter/);
   assert.match(html, /Open Marp HTML/);
+  assert.match(html, /id="shortcut-help"/);
+  assert.match(html, /<kbd>Ctrl\+I<\/kbd>/);
+  assert.match(html, /<kbd>Esc<\/kbd>/);
   assert.equal(fs.readFileSync(path.join(projectRoot, 'dist', 'index.html'), 'utf8'), html);
 });
