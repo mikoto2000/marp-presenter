@@ -11,12 +11,19 @@ header, footer { padding: .65rem; display: flex; align-items: center; gap: .65re
 button { padding: .45rem .75rem; }
 #status { color: #b9c3d7; }
 #stage, #presentation-root { position: relative; min-height: 0; width:100%; height:100%; overflow: hidden; }
+#shortcut-help { position:absolute; inset:0; display:grid; place-content:center; gap:1rem; color:#e8edf7; }
+#shortcut-help h1 { margin:0; font-size:1.25rem; text-align:center; }
+#shortcut-help dl { margin:0; display:grid; gap:.65rem; min-width:22rem; }
+#shortcut-help dl div { display:grid; grid-template-columns:8rem 1fr; align-items:center; gap:1rem; }
+#shortcut-help dt, #shortcut-help dd { margin:0; }
+#shortcut-help kbd { display:inline-block; min-width:2rem; padding:.25rem .45rem; border:1px solid #697386; border-bottom-width:3px; border-radius:.3rem; background:#303643; color:#fff; font:inherit; font-size:.875rem; text-align:center; }
 #slide-root, #ink { position: absolute; inset: 0; width: 100%; height: 100%; }
 #ink { pointer-events: none; touch-action: none; z-index: 2; }
 #ink.active { pointer-events: auto; cursor: crosshair; }
 footer { justify-content: space-between; }
 body.presenter { grid-template-rows: 1fr auto; }
 body.presenter #controls { display:none; }
+body.presenter #shortcut-help, body.audience-loaded #shortcut-help { display:none; }
 body.audience-loaded { grid-template-rows: 1fr; }
 body.audience-loaded #controls, body.audience-loaded footer { display:none; }
 
@@ -27,7 +34,19 @@ body.audience-loaded #controls, body.audience-loaded footer { display:none; }
     <button id="presenter" disabled>Open Presenter View</button>
     <span id="status" role="status">Ready</span>
   </header>
-  <main id="stage"><div id="presentation-root"><div id="slide-root" class="marpit"></div><canvas id="ink"></canvas></div></main>
+  <main id="stage">
+    <section id="shortcut-help" aria-labelledby="shortcut-title">
+      <h1 id="shortcut-title">Keyboard shortcuts</h1>
+      <dl>
+        <div><dt><kbd>P</kbd></dt><dd>Open Presenter View</dd></div>
+        <div><dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd>Previous / next slide</dd></div>
+        <div><dt><kbd>Ctrl+I</kbd></dt><dd>Highlighter ON</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Highlighter OFF</dd></div>
+        <div><dt><kbd>Ctrl+M</kbd></dt><dd>Clear all ink</dd></div>
+      </dl>
+    </section>
+    <div id="presentation-root"><div id="slide-root" class="marpit"></div><canvas id="ink"></canvas></div>
+  </main>
   <footer><span id="page">0 / 0</span><span id="mode">Highlighter OFF</span></footer>
   <script>
 (function (root, factory) {

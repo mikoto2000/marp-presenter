@@ -12,6 +12,8 @@ Marp CLIの`--template bare`出力をファイルとして読み込み、slide D
 
 同梱の`fixture/slides.html`を選ぶと3枚のスライドで確認できます。
 
+スライド読み込み前の画面には、利用可能なキーボードショートカット一覧を表示します。
+
 読み込み後のAudienceはスライド専用表示になります。別のHTMLへ読み替える場合はAudienceページを再読み込みし、File Pickerから選び直してください。Presenterのページ番号footerは維持されます。
 
 ## 単一HTMLのビルド
