@@ -11,11 +11,11 @@ function node(name, options = {}) {
   };
 }
 
-function parsed({ marpit = true, slides = [], styles = [] } = {}) {
+function parsed({ slides = [], styles = [] } = {}) {
   return {
-    querySelector(selector) { return selector === '.marpit' && marpit ? {} : null; },
+    querySelector() { return null; },
     querySelectorAll(selector) {
-      if (selector === '.marpit > svg[data-marpit-svg]') return slides;
+      if (selector === 'body > svg[data-marpit-svg], .marpit > svg[data-marpit-svg]') return slides;
       if (selector === 'style') return styles;
       return [];
     }
@@ -34,7 +34,7 @@ test('reads an HTML File through File.text()', async () => {
 });
 
 test('accepts Marp bare structure and rejects arbitrary HTML', () => {
-  const parser = { parseFromString: source => source === 'valid' ? parsed({ slides:[node('slide')] }) : parsed({ marpit:false }) };
+  const parser = { parseFromString: source => source === 'valid' ? parsed({ slides:[node('slide')] }) : parsed() };
   const adapter = new MarpDocumentAdapter(parser, targetDocument());
   assert.equal(adapter.parse('valid').slides.length, 1);
   assert.throws(() => adapter.parse('invalid'), /Marp bare HTML/);
