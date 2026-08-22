@@ -8,7 +8,7 @@ Marp Presenterの開発者向け情報です。利用方法は[README.md](./READ
 npm run build
 ```
 
-開発コードは`src/*.js`、`styles.css`、`index.html`に分割したままテストします。ビルドはそれらをインライン化した`dist/marp-presenter.html`を生成し、`LICENSE`全文を先頭のHTMLコメントへ埋め込みます。`dist/`は生成物のためGit管理対象外です。配布・実行に必要なプレゼンツール本体はこのHTML 1枚だけです。選択して読み込むMarp bare HTMLは別ファイルです。
+開発コードは`src/*.js`、`styles.css`、`index.html`に分割したままテストします。ビルドはそれらをインライン化した`dist/marp-presenter.html`を生成し、`LICENSE`全文とアプリバージョンを先頭のHTMLコメントへ埋め込みます。通常ビルドは`package.json`の`version`、Release buildはタグ名を使用します。`dist/`は生成物のためGit管理対象外です。配布・実行に必要なプレゼンツール本体はこのHTML 1枚だけです。選択して読み込むMarp bare HTMLは別ファイルです。
 
 ## Fixture
 
