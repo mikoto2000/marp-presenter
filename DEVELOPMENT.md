@@ -18,6 +18,15 @@ npm run build
 marp --template bare fixture/slides.md -o fixture/slides.html
 ```
 
+## Release
+
+`v`で始まるタグをpushすると、`.github/workflows/release.yml`がテストとビルドを実行します。対応するGitHub Releaseがなければ自動作成し、`dist/marp-presenter.html`をRelease assetとして添付します。既存assetがある場合は置き換えます。
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
 ## Architecture
 
 - `MarpDocumentAdapter`: `DOMParser`による解析、bare HTML検証、slide/styleのimportと再ロードcleanup
