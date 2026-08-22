@@ -9,6 +9,7 @@ test('release workflow builds and uploads single HTML for v tags', () => {
   assert.match(workflow, /permissions:\s*\n\s*contents: write/);
   assert.match(workflow, /npm test/);
   assert.match(workflow, /npm run build/);
+  assert.match(workflow, /MARP_PRESENTER_VERSION: \$\{\{ github\.ref_name \}\}/);
   assert.match(workflow, /gh release upload/);
   assert.match(workflow, /dist\/marp-presenter\.html/);
 });

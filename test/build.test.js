@@ -5,8 +5,8 @@ const { buildHtml } = require('../scripts/build.js');
 
 test('builds a single self-contained presentation tool HTML', () => {
   const projectRoot = path.join(__dirname, '..');
-  const html = buildHtml(projectRoot);
-  assert.match(html, /^<!--\r?\nMIT License\r?\n/);
+  const html = buildHtml(projectRoot, 'v9.8.7');
+  assert.match(html, /^<!--\r?\nMIT License\r?\n[\s\S]+?-->\r?\n<!-- Marp Presenter version: v9\.8\.7 -->\r?\n<!doctype html>/);
   assert.match(html, /Copyright \(c\) 2026 mikoto2000/);
   assert.doesNotMatch(html, /<script\s+src=/i);
   assert.doesNotMatch(html, /<link[^>]+rel=["']stylesheet/i);
