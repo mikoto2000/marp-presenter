@@ -1,0 +1,59 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MarpPresenter = Object.assign(root.MarpPresenter || {}, api);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const HIGHLIGHTER_STYLE = Object.freeze({ color: '#ffeb3b', alpha: 0.32, widthRatio: 0.025 });
+
+  function normalizePoint(clientX, clientY, rect) {
+    return {
+      x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
+    };
+  }
+  function denormalizePoint(point, rect) {
+    return { x: rect.left + point.x * rect.width, y: rect.top + point.y * rect.height };
+  }
+
+  class AnnotationModel {
+    constructor(idFactory) {
+      this.strokes = new Map();
+      this.generation = 0;
+      this.highlighterEnabled = false;
+      this.idFactory = idFactory || (() => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
+    }
+    createId() { return this.idFactory(); }
+    toggle() { this.highlighterEnabled = !this.highlighterEnabled; return this.highlighterEnabled; }
+    start(id, widthRatio, point, generation) {
+      if (generation !== this.generation) return false;
+      this.strokes.set(id, { id, widthRatio, points: [point], complete: false, generation });
+      return true;
+    }
+    addPoints(id, points, generation) {
+      const stroke = this.strokes.get(id);
+      if (!stroke || generation !== this.generation || stroke.generation !== generation) return false;
+      stroke.points.push(...points);
+      return true;
+    }
+    end(id, generation) {
+      const stroke = this.strokes.get(id);
+      if (!stroke || generation !== this.generation) return false;
+      stroke.complete = true;
+      return true;
+    }
+    clear(generation = this.generation + 1) {
+      if (generation < this.generation) return false;
+      this.generation = generation;
+      this.strokes.clear();
+      return true;
+    }
+    replace(strokes, generation) {
+      if (generation < this.generation) return false;
+      this.generation = generation;
+      this.strokes = new Map(strokes.map(s => [s.id, { ...s, points: s.points.map(p => ({ ...p })) }]));
+      return true;
+    }
+  }
+
+  return { HIGHLIGHTER_STYLE, normalizePoint, denormalizePoint, AnnotationModel };
+});
