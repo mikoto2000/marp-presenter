@@ -14,7 +14,7 @@
     if (m.type === 'stroke-points') return typeof m.strokeId === 'string' && Array.isArray(m.points) && m.points.every(point) && Number.isInteger(m.generation);
     if (m.type === 'stroke-end') return typeof m.strokeId === 'string' && Number.isInteger(m.generation);
     if (m.type === 'state-sync') return Number.isInteger(m.slideIndex) && Array.isArray(m.strokes) && Number.isInteger(m.generation);
-    if (m.type === 'presentation-load') return typeof m.htmlSource === 'string' && m.htmlSource.length > 0;
+    if (m.type === 'presentation-load') return typeof m.presentationId === 'string' && m.presentationId.length > 0 && typeof m.htmlSource === 'string' && m.htmlSource.length > 0;
     return true;
   }
   function applyMessage(message, target) {

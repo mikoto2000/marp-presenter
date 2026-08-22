@@ -28,6 +28,7 @@
     createId() { return this.idFactory(); }
     enable() { this.highlighterEnabled = true; return true; }
     disable() { this.highlighterEnabled = false; return false; }
+    reset() { this.strokes.clear(); this.generation = 0; }
     start(id, widthRatio, point, generation) {
       if (generation !== this.generation) return false;
       this.strokes.set(id, { id, widthRatio, points: [point], complete: false, generation });

@@ -61,7 +61,7 @@ slideは`document.importNode(sourceSlide, true)`でcloneし、`slide-root`のope
 
 Audienceが`window.open()`を`popup=yes`、初期最大1280×720で呼び出し、その子Window参照を保持します。Presenterは`window.opener`を使用します。両側とも同じ`index.html` runtimeを利用し、iframeは使用しません。
 
-Presenterの`presenter-ready`に対し、Audienceは`presentation-load`（元のMarp HTML source）、続いて`state-sync`（page index、strokes、generation）を送ります。Presenterはsourceを同じadapterで再解析し、自身のShadow DOMへDOM/CSSを再構築します。閉じて開き直した場合も同じ初期同期を行います。
+Presenterの`presenter-ready`に対し、Audienceは`presentation-load`（presentation IDと元のMarp HTML source）、続いて`state-sync`（page index、strokes、generation）を送ります。Presenterはsourceを同じadapterで再解析し、自身のShadow DOMへDOM/CSSを再構築します。同じpresentation IDの重複loadは無視し、generation driftを防ぎます。閉じて開き直した場合も同じ初期同期を行います。
 
 protocolは`slide-change`、`stroke-start`、`stroke-points`、`stroke-end`、`clear`、`state-sync`、`presentation-load`、`presenter-ready`を扱い、すべて`source: "marp-presentation-poc"`を持ちます。通常originでは明示originを使い、`location.protocol === "file:"`のときだけ送信先`"*"`を使用します。その場合も既知の`event.source`、`event.origin === "null"`、namespace、schemaを検証します。Presenterはsource受信まで`presenter-ready`を再送し、起動raceを回避します。BroadcastChannelは使用しません。
 
