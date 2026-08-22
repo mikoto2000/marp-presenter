@@ -14,22 +14,13 @@
   const importedStyles=document.createElement('div'),slideContainer=document.createElement('div');
   importedStyles.hidden=true;slideContainer.className='slides marpit';shadow.append(shellStyle,importedStyles,slideContainer);
 
-  class EmbeddedSlideAdapter {
-    constructor(root) { this.root=root; this.slides=[]; }
-    refresh() { this.slides=Array.from(this.root.children); }
-    getSlideCount() { return this.slides.length; }
-    showSlide(index) { this.slides.forEach((slide,i)=>{slide.hidden=i!==index;}); }
-    getCurrentSlideElement() { return this.slides.find(slide=>!slide.hidden)||null; }
-    getCurrentSlideRect() { return this.getCurrentSlideElement()?.getBoundingClientRect()||null; }
-  }
-
   class AnnotationRenderer {
     constructor(canvas,model,rectProvider){this.canvas=canvas;this.model=model;this.rectProvider=rectProvider;this.resize();}
     resize(){const dpr=devicePixelRatio||1,r=this.canvas.getBoundingClientRect();this.canvas.width=Math.round(r.width*dpr);this.canvas.height=Math.round(r.height*dpr);this.ctx=this.canvas.getContext('2d');this.ctx.setTransform(dpr,0,0,dpr,0,0);this.render();}
     render(){const ctx=this.ctx,rect=this.rectProvider();if(!ctx)return;ctx.clearRect(0,0,this.canvas.clientWidth,this.canvas.clientHeight);if(!rect)return;const own=this.canvas.getBoundingClientRect(),local={left:rect.left-own.left,top:rect.top-own.top,width:rect.width,height:rect.height};ctx.save();ctx.beginPath();ctx.rect(local.left,local.top,local.width,local.height);ctx.clip();ctx.strokeStyle=M.HIGHLIGHTER_STYLE.color;ctx.globalAlpha=M.HIGHLIGHTER_STYLE.alpha;ctx.lineCap='round';ctx.lineJoin='round';for(const stroke of this.model.strokes.values()){if(!stroke.points.length)continue;const projected=M.projectStroke(stroke,local);ctx.lineWidth=projected.width;ctx.beginPath();const first=projected.points[0];ctx.moveTo(first.x,first.y);for(const q of projected.points.slice(1))ctx.lineTo(q.x,q.y);if(projected.points.length===1)ctx.lineTo(first.x+.01,first.y);ctx.stroke();}ctx.restore();}
   }
 
-  const state=new M.PresentationState(),model=new M.AnnotationModel(),slides=new EmbeddedSlideAdapter(slideContainer);
+  const state=new M.PresentationState(),model=new M.AnnotationModel(),slides=new M.EmbeddedSlideAdapter(slideContainer);
   const marp=new M.MarpDocumentAdapter(new DOMParser(),document);
   let htmlSource='',peer=isPresenter?window.opener:null,activeId=null,pending=[],raf=0;
   const targetOrigin=location.origin==='null'?'*':location.origin;

@@ -50,5 +50,13 @@
       return imported;
     }
   }
-  return { readHtmlFile, MarpDocumentAdapter };
+  class EmbeddedSlideAdapter {
+    constructor(root) { this.root=root; this.slides=[]; }
+    refresh() { this.slides=Array.from(this.root.children); }
+    getSlideCount() { return this.slides.length; }
+    showSlide(index) { this.slides.forEach((slide,i)=>i===index?slide.removeAttribute('hidden'):slide.setAttribute('hidden','')); }
+    getCurrentSlideElement() { return this.slides.find(slide=>!slide.hasAttribute('hidden'))||null; }
+    getCurrentSlideRect() { return this.getCurrentSlideElement()?.getBoundingClientRect()||null; }
+  }
+  return { readHtmlFile, MarpDocumentAdapter, EmbeddedSlideAdapter };
 });
