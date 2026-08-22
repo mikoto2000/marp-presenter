@@ -32,6 +32,25 @@ marp --template bare slides.md -o slides.html
 
 fixtureは`fixture/slides.md`から、ローカルのMarp CLIで実際に生成したbare HTMLです。
 
+相対画像を利用する場合は、`marp-presenter.html`、生成したMarp HTML、画像directoryを同じ基準directoryへ配置します。
+
+```text
+presentation/
+├─ marp-presenter.html
+├─ slides.md
+├─ slides.html
+└─ images/
+   └─ photo.png
+```
+
+Markdownからは通常どおり相対参照します。
+
+```markdown
+![Photo](./images/photo.png)
+```
+
+この配置では、import後の`./images/photo.png`が`marp-presenter.html`から見ても同じ画像を指します。`marp-presenter.html`と`slides.html`を別directoryへ置くと、選択した`slides.html`の場所は基準にならないため表示できません。
+
 ## Shortcut
 
 | キー | 動作 |

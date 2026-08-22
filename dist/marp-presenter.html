@@ -19,6 +19,8 @@ button { padding: .45rem .75rem; }
 #shortcut-help kbd { display:inline-block; min-width:2rem; padding:.25rem .45rem; border:1px solid #697386; border-bottom-width:3px; border-radius:.3rem; background:#303643; color:#fff; font:inherit; font-size:.875rem; text-align:center; }
 #shortcut-help .asset-note { max-width:32rem; margin:.5rem 0 0; color:#b9c3d7; font-size:.875rem; line-height:1.5; text-align:center; }
 #shortcut-help .asset-note code { color:#fff; }
+#shortcut-help .build-help { display:grid; gap:.4rem; margin-top:.5rem; text-align:center; color:#b9c3d7; font-size:.875rem; }
+#shortcut-help .build-help code { padding:.55rem .7rem; border-radius:.3rem; background:#101318; color:#fff; font-family:ui-monospace,Consolas,monospace; user-select:all; }
 #slide-root, #ink { position: absolute; inset: 0; width: 100%; height: 100%; }
 #ink { pointer-events: none; touch-action: none; z-index: 2; }
 #ink.active { pointer-events: auto; cursor: crosshair; }
@@ -46,6 +48,7 @@ body.audience-loaded #controls, body.audience-loaded footer { display:none; }
         <div><dt><kbd>Esc</kbd></dt><dd>Highlighter OFF</dd></div>
         <div><dt><kbd>Ctrl+M</kbd></dt><dd>Clear all ink</dd></div>
       </dl>
+      <div class="build-help"><span>Build Marp bare HTML</span><code>marp --template bare slides.md -o slides.html</code></div>
       <p class="asset-note">Relative images work when <code>marp-presenter.html</code> is placed in the same directory as the Marp HTML.</p>
     </section>
     <div id="presentation-root"><div id="slide-root" class="marpit"></div><canvas id="ink"></canvas></div>
