@@ -42,15 +42,18 @@ Audience が `window.open()` の戻り値、Presenter が `window.opener` を保
 
 `file:` の同一オリジン判定はWeb標準上実装依存であり、多くの現行ブラウザは各ローカルファイルを **opaque origin** として扱います。同じディレクトリでも親から `iframe.contentDocument` / `contentWindow.document` を読む操作が `SecurityError`、またはアクセス不能なdocumentとして失敗する可能性があります。PoCはload時に直接アクセスを試し、結果を画面へ `DOM access OK` / `DOM access failed: SecurityError ...` と表示します。回避用フラグを前提にしません。
 
-| 項目 | Chrome | Edge | Firefox |
-|---|---|---|---|
-| `file:` iframe load / relative asset | 通常ロード可能。ただしローカルファイル設定に依存 | Chromium系のためChrome相当 | 通常ロード可能。設定に依存 |
-| `contentDocument` / 親からDOM操作 | opaque origin扱いでは拒否され得る | Chrome相当 | file originの分離規則により拒否され得る |
-| `window.open` | ユーザー操作なら可。popup設定依存 | 同左 | 同左 |
-| `postMessage` | opaque origin間でも送信可 | 同左 | 同左 |
-| Fullscreen | `P` のユーザー操作から要求。拒否時CSS表示へfallback | 同左 | 同左 |
+2026-08-22 に同梱fixtureを headless（標準security設定、ローカルfile access緩和フラグなし）で実測しました。
 
-この表は仕様・既知の実装制約に基づく期待値で、この作業環境では3ブラウザの手動実測を完了していません。リリース判断には下記チェックリストで各バージョンを実測し、結果とバージョンを追記してください。特に「iframe表示成功」は「DOMアクセス成功」を意味しません。
+| 項目 | Chrome 151.0.7922.170 | Edge 151.0.4129.101 | Firefox 154.0 |
+|---|---|---|---|
+| `file:` iframe load | 成功 | 成功 | 成功 |
+| `contentDocument` / 親からDOM操作 | **失敗**: `SecurityError`、origin `"null"` のcross-origin frame accessをblock | **失敗**: Chromeと同じ `SecurityError` | **失敗**: `SecurityError: Permission denied to access property "document" on cross-origin object` |
+| fixture 1枚目の表示 | 成功 | 成功 | 成功 |
+| relative asset | HTMLロードは確認。2枚目へのDOM navigation不能のため画像の画面確認は未実施 | 同左 | 同左 |
+| `window.open` / 双方向`postMessage` | headless試験では未実施（ユーザー操作・popup設定を要する） | 同左 | 同左 |
+| Fullscreen | headless試験では未実施（ユーザー操作を要する） | 同左 | 同左 |
+
+この結果により、対象3ブラウザの標準設定ではPhase 1のiframe表示は成功する一方、直接DOM方式はPhase 1で技術的にblockされることが判明しました。そのため、そのDOMに依存するnavigation・現在slide矩形・annotation・Presenter表示同期のend-to-end完了条件はこの起動方式では満たせません。コードは直接アクセスが許可される環境向けのPoCとして可能な範囲まで実装してありますが、製品化には下記のiframe-side runtime方式が必須です。特に「iframe表示成功」は「DOMアクセス成功」を意味しません。
 
 `postMessage` は通常originなら明示的な `location.origin` を使用します。`file:` は送信先がopaque originで厳密な `targetOrigin` を指定できないため、その場合に限り `"*"` を使い、受信側で既知の `Window` (`event.source`)・`event.origin === "null"`・namespace・message schemaをすべて検証します。
 
