@@ -48,7 +48,7 @@
 
   function sendState(){if(htmlSource)send({type:'state-sync',slideIndex:state.slideIndex,strokes:Array.from(model.strokes.values()),generation:model.generation});}
   function sendInitial(){if(htmlSource){send({type:'presentation-load',htmlSource});sendState();}}
-  elements.presenter.addEventListener('click',()=>{const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('role','presenter');peer=window.open(url.href,'marp-presenter-view');if(!peer)updateStatus('Presenter popup was blocked');else setTimeout(sendInitial,250);});
+  elements.presenter.addEventListener('click',()=>{const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('role','presenter');peer=window.open(url.href,'marp-presenter-view',M.presenterPopupFeatures(screen));if(!peer)updateStatus('Presenter popup was blocked');else{peer.focus();setTimeout(sendInitial,250);}});
   let readyTimer=0;
   if(isPresenter){elements.status.textContent='Waiting for Audience…';send({type:'presenter-ready'});readyTimer=setInterval(()=>{if(htmlSource){clearInterval(readyTimer);readyTimer=0;}else send({type:'presenter-ready'});},500);}
 

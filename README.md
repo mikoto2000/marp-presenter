@@ -56,7 +56,7 @@ slideは`document.importNode(sourceSlide, true)`でcloneし、`slide-root`のope
 
 ## Presenter Viewと同期
 
-Audienceが`window.open()`の子Window参照を保持し、Presenterは`window.opener`を使用します。両側とも同じ`index.html` runtimeを利用し、iframeは使用しません。
+Audienceが`window.open()`を`popup=yes`、初期最大1280×720で呼び出し、その子Window参照を保持します。Presenterは`window.opener`を使用します。両側とも同じ`index.html` runtimeを利用し、iframeは使用しません。
 
 Presenterの`presenter-ready`に対し、Audienceは`presentation-load`（元のMarp HTML source）、続いて`state-sync`（page index、strokes、generation）を送ります。Presenterはsourceを同じadapterで再解析し、自身のShadow DOMへDOM/CSSを再構築します。閉じて開き直した場合も同じ初期同期を行います。
 

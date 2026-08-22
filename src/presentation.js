@@ -41,5 +41,13 @@
     return null;
   }
 
-  return { PresentationState, PresentationController, commandForKey };
+  function presenterPopupFeatures(screenLike) {
+    const width = Math.min(1280, screenLike.availWidth);
+    const height = Math.min(720, screenLike.availHeight);
+    const left = Math.max(0, Math.round((screenLike.availWidth - width) / 2));
+    const top = Math.max(0, Math.round((screenLike.availHeight - height) / 2));
+    return `popup=yes,width=${width},height=${height},left=${left},top=${top}`;
+  }
+
+  return { PresentationState, PresentationController, commandForKey, presenterPopupFeatures };
 });
