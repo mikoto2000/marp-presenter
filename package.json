@@ -1,0 +1,5 @@
+{
+  "name": "marp-presenter-poc",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}
