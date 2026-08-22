@@ -26,7 +26,8 @@
       this.idFactory = idFactory || (() => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
     }
     createId() { return this.idFactory(); }
-    toggle() { this.highlighterEnabled = !this.highlighterEnabled; return this.highlighterEnabled; }
+    enable() { this.highlighterEnabled = true; return true; }
+    disable() { this.highlighterEnabled = false; return false; }
     start(id, widthRatio, point, generation) {
       if (generation !== this.generation) return false;
       this.strokes.set(id, { id, widthRatio, points: [point], complete: false, generation });

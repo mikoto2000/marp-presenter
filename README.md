@@ -28,10 +28,11 @@ fixtureは`fixture/slides.md`から、ローカルのMarp CLIで実際に生成�
 |---|---|
 | `P` | Presenter Viewをpopupで開く |
 | `←` / `→` | 前 / 次のslide |
-| `Ctrl+I` | このWindowだけのHighlighter ON/OFF |
+| `Ctrl+I` | このWindowのHighlighterをON |
+| `Esc` | このWindowのHighlighterをOFF |
 | `Ctrl+M` | 全ink消去・相手Windowにも同期 |
 
-編集可能要素にフォーカスがある場合はショートカットを処理しません。`Esc`は自作ショートカットとして扱いません。
+編集可能要素にフォーカスがある場合はショートカットを処理しません。Highlighter modeはAudience / Presenterで独立しており同期しません。
 
 ## Architecture
 
