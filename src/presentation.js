@@ -33,7 +33,7 @@
 
   function commandForKey(event) {
     const key = event.key.toLowerCase();
-    if (!event.ctrlKey && key === 'p') return 'toggle-presentation';
+    if (!event.ctrlKey && key === 'p') return 'open-presenter';
     if (!event.ctrlKey && event.key === 'ArrowLeft') return 'previous';
     if (!event.ctrlKey && event.key === 'ArrowRight') return 'next';
     if (event.ctrlKey && key === 'i') return 'toggle-highlighter';

@@ -8,7 +8,7 @@ Marp CLIの`--template bare`出力をファイルとして読み込み、slide D
 2. **Open Marp HTML**を押します。
 3. Marp bare HTMLを選択します。
 4. `File.text()`と`DOMParser`で解析されたDOM/CSSが表示されます。
-5. `P`でPresentation modeを切り替えます。
+5. `P`でPresenter popupを開きます。
 
 同梱の`fixture/slides.html`を選ぶと3枚のスライドで確認できます。
 
@@ -24,18 +24,18 @@ fixtureは`fixture/slides.md`から、ローカルのMarp CLIで実際に生成�
 
 | キー | 動作 |
 |---|---|
-| `P` | Presentation mode ON/OFF |
+| `P` | Presenter Viewをpopupで開く |
 | `←` / `→` | 前 / 次のslide |
 | `Ctrl+I` | このWindowだけのHighlighter ON/OFF |
 | `Ctrl+M` | 全ink消去・相手Windowにも同期 |
 
-編集可能要素にフォーカスがある場合はショートカットを処理しません。Fullscreen APIが拒否されてもCSSのpresentation modeは維持されます。`Esc`は自作ショートカットとして扱いません。
+編集可能要素にフォーカスがある場合はショートカットを処理しません。`Esc`は自作ショートカットとして扱いません。
 
 ## Architecture
 
 - `MarpDocumentAdapter`: `DOMParser`による解析、bare HTML検証、slide/styleのimportと再ロードcleanup
 - `EmbeddedSlideAdapter`: Shadow DOM内slide list、現在slide、表示切替、表示矩形
-- `PresentationController`: 0-based page state、境界制限、presentation mode
+- `PresentationController`: 0-based page state、境界制限
 - `AnnotationModel` / `AnnotationRenderer`: 正規化stroke、generation、canvas全面再描画
 - `sync.js`: namespace・schema検証付き`postMessage` protocol
 - `app.js`: File input、Presenter lifecycle、Pointer Events、rAF batching、fullscreen/resize
@@ -96,7 +96,7 @@ Node標準test runnerで、File.text、Marp検証、DOM clone、script除外、s
 - `←` / `→`で3枚を移動できる
 - Presenter popupと双方向同期
 - 両Windowからの描画、Clear、close/reopen
-- Presentation modeとfullscreenの入退場
+- `P`とボタンからのPresenter popup起動
 
 ## 残課題
 
