@@ -16,5 +16,6 @@ test('builds a single self-contained presentation tool HTML', () => {
   assert.match(html, /id="shortcut-help"/);
   assert.match(html, /<kbd>Ctrl\+I<\/kbd>/);
   assert.match(html, /<kbd>Esc<\/kbd>/);
-  assert.equal(fs.readFileSync(path.join(projectRoot, 'dist', 'index.html'), 'utf8'), html);
+  assert.match(html, /same directory/i);
+  assert.equal(fs.readFileSync(path.join(projectRoot, 'dist', 'marp-presenter.html'), 'utf8'), html);
 });
