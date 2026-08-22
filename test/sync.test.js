@@ -1,0 +1,28 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { isMessage, applyMessage, makeStateSync } = require('../src/sync.js');
+
+test('validates namespace and supported message formats', () => {
+  assert.equal(isMessage({ source: 'marp-presentation-poc', type: 'clear', generation: 2 }), true);
+  assert.equal(isMessage({ source: 'other', type: 'clear', generation: 2 }), false);
+  assert.equal(isMessage({ source: 'marp-presentation-poc', type: 'slide-change', slideIndex: 'x' }), false);
+});
+
+test('applies slide and stroke protocol messages', () => {
+  const calls = [];
+  const target = {
+    slide: i => calls.push(['slide', i]), start: m => calls.push(['start', m.strokeId]),
+    points: m => calls.push(['points', m.points.length]), end: m => calls.push(['end', m.strokeId]),
+    clear: m => calls.push(['clear', m.generation]), state: m => calls.push(['state', m.slideIndex])
+  };
+  applyMessage({ source:'marp-presentation-poc', type:'slide-change', slideIndex:1 }, target);
+  applyMessage({ source:'marp-presentation-poc', type:'stroke-start', strokeId:'s', widthRatio:.02, point:{x:0,y:0}, generation:0 }, target);
+  applyMessage({ source:'marp-presentation-poc', type:'stroke-points', strokeId:'s', points:[{x:1,y:1}], generation:0 }, target);
+  applyMessage({ source:'marp-presentation-poc', type:'stroke-end', strokeId:'s', generation:0 }, target);
+  assert.deepEqual(calls, [['slide',1], ['start','s'], ['points',1], ['end','s']]);
+});
+
+test('state-sync captures slide, strokes and generation for reconnect', () => {
+  const message = makeStateSync(2, new Map([['a', { id:'a', points:[] }]]), 3);
+  assert.deepEqual(message, { source:'marp-presentation-poc', type:'state-sync', slideIndex:2, strokes:[{id:'a',points:[]}], generation:3 });
+});
