@@ -16,13 +16,15 @@ function replaceOnce(html, marker, replacement) {
 
 function buildHtml(projectRoot) {
   let html = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
+  const license = fs.readFileSync(path.join(projectRoot, 'LICENSE'), 'utf8').trim();
+  if (license.includes('-->')) throw new Error('LICENSE cannot be embedded safely in an HTML comment.');
   const css = fs.readFileSync(path.join(projectRoot, 'styles.css'), 'utf8').replace(/<\/style/gi, '<\\/style');
   html = replaceOnce(html, '<link rel="stylesheet" href="styles.css">', `<style>\n${css}\n</style>`);
   for (const relativePath of SCRIPT_PATHS) {
     const source = fs.readFileSync(path.join(projectRoot, relativePath), 'utf8').replace(/<\/script/gi, '<\\/script');
     html = replaceOnce(html, `<script src="${relativePath}"></script>`, `<script>\n${source}\n</script>`);
   }
-  return html;
+  return `<!--\n${license}\n-->\n${html}`;
 }
 
 function writeDistribution(projectRoot) {
