@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Marp Presenter PoC</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+  <header id="controls">
+    <label>Marp HTML URL <input id="slide-url" type="url" placeholder="file:///C:/slides/slides.html"></label>
+    <button id="open">Open</button><button id="presenter">Open Presenter View</button>
+    <span id="status" role="status">Ready</span>
+  </header>
+  <main id="stage"><iframe id="slides" title="Marp slides"></iframe><canvas id="ink"></canvas></main>
+  <footer><span id="page">0 / 0</span><span id="mode">Highlighter OFF</span></footer>
+  <script src="src/presentation.js"></script><script src="src/annotation.js"></script><script src="src/sync.js"></script><script src="src/app.js"></script>
+</body></html>
