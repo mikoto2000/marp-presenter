@@ -18,6 +18,10 @@
   }
   function applyMessage(message, target) {
     if (!isMessage(message)) return false;
+    if (message.type === 'slide-change') {
+      target.slide?.(message.slideIndex);
+      return true;
+    }
     const routes = { 'slide-change':'slide', 'stroke-start':'start', 'stroke-points':'points', 'stroke-end':'end', clear:'clear', 'state-sync':'state', 'presenter-ready':'ready' };
     target[routes[message.type]]?.(message);
     return true;
