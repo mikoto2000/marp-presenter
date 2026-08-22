@@ -12,8 +12,8 @@ test('navigation clamps at the first and last slide', () => {
   assert.equal(state.slideIndex, 2);
 });
 
-test('P toggles presentation and arrows navigate', () => {
-  assert.equal(commandForKey({ key: 'p', ctrlKey: false }), 'toggle-presentation');
+test('P opens Presenter View and arrows navigate', () => {
+  assert.equal(commandForKey({ key: 'p', ctrlKey: false }), 'open-presenter');
   assert.equal(commandForKey({ key: 'ArrowLeft', ctrlKey: false }), 'previous');
   assert.equal(commandForKey({ key: 'ArrowRight', ctrlKey: false }), 'next');
 });
