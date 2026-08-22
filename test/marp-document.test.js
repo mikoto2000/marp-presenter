@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { readHtmlFile, MarpDocumentAdapter } = require('../src/marp-document.js');
 
 function node(name, options = {}) {
@@ -57,4 +59,11 @@ test('replace clears old slide DOM and styles before importing new content', () 
   adapter.replace(root, styleRoot, { slides:[node('new')], styles:[node('new-style')] });
   assert.deepEqual(root.children.map(x=>x.name), ['new']);
   assert.deepEqual(styleRoot.children.map(x=>x.name), ['new-style']);
+});
+
+test('fixture is actual self-contained Marp bare SVG output', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'fixture', 'slides.html'), 'utf8');
+  assert.match(source, /data-marpit-svg/);
+  assert.equal((source.match(/<svg[^>]+data-marpit-svg/g) || []).length, 3);
+  assert.doesNotMatch(source, /(?:src|href)=["']\.\//);
 });

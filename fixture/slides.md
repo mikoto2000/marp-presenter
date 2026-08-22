@@ -10,7 +10,7 @@ Hello
 
 # Slide 2
 
-![Relative image](./images/sample.svg)
+World
 
 ---
 
