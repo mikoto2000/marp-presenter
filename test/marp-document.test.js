@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { readHtmlFile, MarpDocumentAdapter } = require('../src/marp-document.js');
+const { readHtmlFile, MarpDocumentAdapter, EmbeddedSlideAdapter } = require('../src/marp-document.js');
 
 function node(name, options = {}) {
   return {
@@ -66,4 +66,18 @@ test('fixture is actual self-contained Marp bare SVG output', () => {
   assert.match(source, /data-marpit-svg/);
   assert.equal((source.match(/<svg[^>]+data-marpit-svg/g) || []).length, 3);
   assert.doesNotMatch(source, /(?:src|href)=["']\.\//);
+});
+
+test('navigation uses hidden attributes that work on SVG elements', () => {
+  const svg = () => ({
+    attributes:new Set(),
+    setAttribute(name){this.attributes.add(name);}, removeAttribute(name){this.attributes.delete(name);},
+    hasAttribute(name){return this.attributes.has(name);}, getBoundingClientRect(){return {width:1280,height:720};}
+  });
+  const first=svg(),second=svg();
+  const adapter=new EmbeddedSlideAdapter({children:[first,second]});
+  adapter.refresh();adapter.showSlide(1);
+  assert.equal(first.hasAttribute('hidden'),true);
+  assert.equal(second.hasAttribute('hidden'),false);
+  assert.equal(adapter.getCurrentSlideElement(),second);
 });
