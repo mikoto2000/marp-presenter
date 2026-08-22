@@ -17,5 +17,6 @@ test('builds a single self-contained presentation tool HTML', () => {
   assert.match(html, /<kbd>Ctrl\+I<\/kbd>/);
   assert.match(html, /<kbd>Esc<\/kbd>/);
   assert.match(html, /same directory/i);
+  assert.match(html, /<code>marp --template bare slides\.md -o slides\.html<\/code>/);
   assert.equal(fs.readFileSync(path.join(projectRoot, 'dist', 'marp-presenter.html'), 'utf8'), html);
 });
