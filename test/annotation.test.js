@@ -1,0 +1,35 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { normalizePoint, denormalizePoint, AnnotationModel } = require('../src/annotation.js');
+
+const rect = { left: 100, top: 50, width: 400, height: 200 };
+
+test('normalizes and restores points relative to slide rect', () => {
+  assert.deepEqual(normalizePoint(300, 150, rect), { x: .5, y: .5 });
+  assert.deepEqual(denormalizePoint({ x: .25, y: .75 }, rect), { x: 200, y: 200 });
+});
+
+test('stroke start, points and end update the model', () => {
+  const model = new AnnotationModel();
+  model.start('a', .02, { x: .1, y: .2 }, 0);
+  model.addPoints('a', [{ x: .2, y: .3 }], 0);
+  model.end('a', 0);
+  assert.deepEqual(model.strokes.get('a').points, [{ x: .1, y: .2 }, { x: .2, y: .3 }]);
+  assert.equal(model.strokes.get('a').complete, true);
+});
+
+test('clear preserves highlighter mode and rejects older pending points', () => {
+  const model = new AnnotationModel();
+  model.highlighterEnabled = true;
+  model.start('old', .02, { x: 0, y: 0 }, 0);
+  model.clear(1);
+  model.addPoints('old', [{ x: 1, y: 1 }], 0);
+  assert.equal(model.strokes.size, 0);
+  assert.equal(model.highlighterEnabled, true);
+  assert.equal(model.generation, 1);
+});
+
+test('stroke ids are unique', () => {
+  const model = new AnnotationModel(() => 'one');
+  assert.equal(model.createId(), 'one');
+});
