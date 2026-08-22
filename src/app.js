@@ -29,9 +29,19 @@
   const controller=new M.PresentationController(state,slides,index=>{send({type:'slide-change',slideIndex:index});updateStatus('Slide changed');renderer.render();});
   const renderer=new AnnotationRenderer(elements.canvas,model,()=>slides.getCurrentSlideRect());
 
+  function layoutSlides(){
+    const bounds=slideContainer.getBoundingClientRect();
+    for(const slide of slides.getSlides()){
+      const values=(slide.getAttribute('viewBox')||'0 0 1280 720').trim().split(/\s+/).map(Number);
+      const size=M.fitSlideSize(bounds.width,bounds.height,values[2]||1280,values[3]||720);
+      slide.style.setProperty('width',`${size.width}px`,'important');
+      slide.style.setProperty('height',`${size.height}px`,'important');
+    }
+  }
+
   function loadSource(source,{announce=false}={}){
     const imported=marp.load(source,slideContainer,importedStyles);
-    htmlSource=source;slides.refresh();state.slideIndex=0;cancelLocal();model.clear();model.highlighterEnabled=false;elements.canvas.classList.remove('active');controller.goTo(0,false);elements.presenter.disabled=false;renderer.resize();updateStatus(`Loaded ${imported.metadata.slideCount} Marp slides`);
+    htmlSource=source;slides.refresh();state.slideIndex=0;cancelLocal();model.clear();model.highlighterEnabled=false;elements.canvas.classList.remove('active');controller.goTo(0,false);elements.presenter.disabled=false;layoutSlides();renderer.resize();updateStatus(`Loaded ${imported.metadata.slideCount} Marp slides`);
     if(announce){send({type:'presentation-load',htmlSource});sendState();}
   }
   elements.file.addEventListener('change',async()=>{const file=elements.file.files?.[0];if(!file)return;try{loadSource(await M.readHtmlFile(file),{announce:true});}catch(error){updateStatus(`Load failed: ${error.message}`);console.error(error);}});
@@ -64,5 +74,5 @@
   function endStroke(){if(!activeId)return;flushPending();model.end(activeId,model.generation);send({type:'stroke-end',strokeId:activeId,generation:model.generation});activeId=null;}
   function cancelLocal(){if(raf)cancelAnimationFrame(raf);raf=0;pending=[];activeId=null;}
   elements.canvas.addEventListener('pointerup',endStroke);elements.canvas.addEventListener('pointercancel',endStroke);
-  new ResizeObserver(()=>renderer.resize()).observe(elements.stage);document.addEventListener('fullscreenchange',()=>renderer.resize());
+  new ResizeObserver(()=>{layoutSlides();renderer.resize();}).observe(elements.stage);document.addEventListener('fullscreenchange',()=>{layoutSlides();renderer.resize();});
 })();

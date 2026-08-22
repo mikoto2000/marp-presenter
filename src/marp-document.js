@@ -53,10 +53,16 @@
   class EmbeddedSlideAdapter {
     constructor(root) { this.root=root; this.slides=[]; }
     refresh() { this.slides=Array.from(this.root.children); }
+    getSlides() { return this.slides; }
     getSlideCount() { return this.slides.length; }
     showSlide(index) { this.slides.forEach((slide,i)=>i===index?slide.removeAttribute('hidden'):slide.setAttribute('hidden','')); }
     getCurrentSlideElement() { return this.slides.find(slide=>!slide.hasAttribute('hidden'))||null; }
     getCurrentSlideRect() { return this.getCurrentSlideElement()?.getBoundingClientRect()||null; }
   }
-  return { readHtmlFile, MarpDocumentAdapter, EmbeddedSlideAdapter };
+  function fitSlideSize(containerWidth, containerHeight, slideWidth, slideHeight) {
+    if (containerWidth <= 0 || containerHeight <= 0 || slideWidth <= 0 || slideHeight <= 0) return {width:0,height:0};
+    const scale=Math.min(containerWidth/slideWidth,containerHeight/slideHeight);
+    return {width:slideWidth*scale,height:slideHeight*scale};
+  }
+  return { readHtmlFile, MarpDocumentAdapter, EmbeddedSlideAdapter, fitSlideSize };
 });

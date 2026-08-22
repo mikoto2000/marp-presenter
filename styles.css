@@ -14,4 +14,5 @@ button { padding: .45rem .75rem; }
 footer { justify-content: space-between; }
 body.presentation #controls, body.presentation footer { display: none; }
 body.presentation { grid-template-rows: 1fr; }
+body.presenter { grid-template-rows: 1fr auto; }
 body.presenter #controls { display:none; }
