@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { readHtmlFile, MarpDocumentAdapter, EmbeddedSlideAdapter } = require('../src/marp-document.js');
+const { readHtmlFile, MarpDocumentAdapter, EmbeddedSlideAdapter, fitSlideSize } = require('../src/marp-document.js');
 
 function node(name, options = {}) {
   return {
@@ -80,4 +80,10 @@ test('navigation uses hidden attributes that work on SVG elements', () => {
   assert.equal(first.hasAttribute('hidden'),true);
   assert.equal(second.hasAttribute('hidden'),false);
   assert.equal(adapter.getCurrentSlideElement(),second);
+});
+
+test('fits a 16:9 SVG inside presenter bounds without zero auto size', () => {
+  assert.deepEqual(fitSlideSize(1600,900,1280,720),{width:1600,height:900});
+  assert.deepEqual(fitSlideSize(1000,1000,1280,720),{width:1000,height:562.5});
+  assert.deepEqual(fitSlideSize(0,1000,1280,720),{width:0,height:0});
 });
