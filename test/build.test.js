@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const fs = require('node:fs');
 const { buildHtml } = require('../scripts/build.js');
 
 test('builds a single self-contained presentation tool HTML', () => {
@@ -20,5 +19,4 @@ test('builds a single self-contained presentation tool HTML', () => {
   assert.match(html, /<kbd>Esc<\/kbd>/);
   assert.match(html, /same directory/i);
   assert.match(html, /<code>marp --template bare slides\.md -o slides\.html<\/code>/);
-  assert.equal(fs.readFileSync(path.join(projectRoot, 'dist', 'marp-presenter.html'), 'utf8'), html);
 });

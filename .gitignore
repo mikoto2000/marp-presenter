@@ -9,6 +9,9 @@ pnpm-debug.log*
 coverage/
 .nyc_output/
 
+# Generated distribution
+dist/
+
 # Local environment files
 .env
 .env.*
