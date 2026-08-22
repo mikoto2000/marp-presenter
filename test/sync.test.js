@@ -26,3 +26,12 @@ test('state-sync captures slide, strokes and generation for reconnect', () => {
   const message = makeStateSync(2, new Map([['a', { id:'a', points:[] }]]), 3);
   assert.deepEqual(message, { source:'marp-presentation-poc', type:'state-sync', slideIndex:2, strokes:[{id:'a',points:[]}], generation:3 });
 });
+
+test('validates and dispatches presentation source for presenter reconstruction', () => {
+  const calls = [];
+  const message = { source:'marp-presentation-poc', type:'presentation-load', htmlSource:'<!doctype html>' };
+  assert.equal(isMessage(message), true);
+  applyMessage(message, { load:m => calls.push(m.htmlSource) });
+  assert.deepEqual(calls, ['<!doctype html>']);
+  assert.equal(isMessage({ ...message, htmlSource:3 }), false);
+});
