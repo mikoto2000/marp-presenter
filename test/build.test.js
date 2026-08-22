@@ -7,6 +7,8 @@ const { buildHtml } = require('../scripts/build.js');
 test('builds a single self-contained presentation tool HTML', () => {
   const projectRoot = path.join(__dirname, '..');
   const html = buildHtml(projectRoot);
+  assert.match(html, /^<!--\r?\nMIT License\r?\n/);
+  assert.match(html, /Copyright \(c\) 2026 mikoto2000/);
   assert.doesNotMatch(html, /<script\s+src=/i);
   assert.doesNotMatch(html, /<link[^>]+rel=["']stylesheet/i);
   assert.match(html, /class PresentationController/);
