@@ -29,6 +29,14 @@ test('clear preserves highlighter mode and rejects older pending points', () => 
   assert.equal(model.generation, 1);
 });
 
+test('highlighter enable and disable are idempotent', () => {
+  const model = new AnnotationModel();
+  model.enable(); model.enable();
+  assert.equal(model.highlighterEnabled, true);
+  model.disable(); model.disable();
+  assert.equal(model.highlighterEnabled, false);
+});
+
 test('stroke ids are unique', () => {
   const model = new AnnotationModel(() => 'one');
   assert.equal(model.createId(), 'one');
