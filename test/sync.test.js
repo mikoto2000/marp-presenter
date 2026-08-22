@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isMessage, applyMessage, makeStateSync } = require('../src/sync.js');
+const { isMessage, applyMessage, makeStateSync, createOriginPolicy } = require('../src/sync.js');
 
 test('validates namespace and supported message formats', () => {
   assert.equal(isMessage({ source: 'marp-presentation-poc', type: 'clear', generation: 2 }), true);
@@ -34,4 +34,18 @@ test('validates and dispatches presentation source for presenter reconstruction'
   applyMessage(message, { load:m => calls.push(m.htmlSource) });
   assert.deepEqual(calls, ['<!doctype html>']);
   assert.equal(isMessage({ ...message, htmlSource:3 }), false);
+});
+
+test('file origin policy uses opaque target and accepts null event origin', () => {
+  const policy=createOriginPolicy({protocol:'file:',origin:'file://'});
+  assert.equal(policy.targetOrigin,'*');
+  assert.equal(policy.accepts('null'),true);
+  assert.equal(policy.accepts('https://example.com'),false);
+});
+
+test('web origin policy requires the exact origin', () => {
+  const policy=createOriginPolicy({protocol:'https:',origin:'https://slides.example'});
+  assert.equal(policy.targetOrigin,'https://slides.example');
+  assert.equal(policy.accepts('https://slides.example'),true);
+  assert.equal(policy.accepts('https://other.example'),false);
 });
