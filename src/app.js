@@ -41,7 +41,7 @@
 
   function loadSource(source,{announce=false}={}){
     const imported=marp.load(source,slideContainer,importedStyles);
-    htmlSource=source;slides.refresh();state.slideIndex=0;cancelLocal();model.clear();model.highlighterEnabled=false;elements.canvas.classList.remove('active');controller.goTo(0,false);elements.presenter.disabled=false;layoutSlides();renderer.resize();updateStatus(`Loaded ${imported.metadata.slideCount} Marp slides`);
+    htmlSource=source;slides.refresh();state.slideIndex=0;cancelLocal();model.clear();model.highlighterEnabled=false;elements.canvas.classList.remove('active');controller.goTo(0,false);elements.presenter.disabled=false;if(!isPresenter)document.body.classList.add('audience-loaded');layoutSlides();renderer.resize();updateStatus(`Loaded ${imported.metadata.slideCount} Marp slides`);
     if(announce){send({type:'presentation-load',htmlSource});sendState();}
   }
   elements.file.addEventListener('change',async()=>{const file=elements.file.files?.[0];if(!file)return;try{loadSource(await M.readHtmlFile(file),{announce:true});}catch(error){updateStatus(`Load failed: ${error.message}`);console.error(error);}});
