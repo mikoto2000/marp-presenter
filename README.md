@@ -44,7 +44,7 @@ fixtureは`fixture/slides.md`から、ローカルのMarp CLIで実際に生成�
 
 選択した`File`を`File.text()`で読み、`DOMParser.parseFromString(source, "text/html")`へ渡します。現行Marp CLIのbare出力に合わせ、`body > svg[data-marpit-svg]`をslideとして認識します。互換性のため`.marpit > svg[data-marpit-svg]`も認識します。任意の`section`があるだけのHTMLは受理しません。
 
-slideは`document.importNode(sourceSlide, true)`でcloneし、`slide-root`のopen Shadow DOMへ追加します。入力documentのnodeを移動しません。読み直し時は`replaceChildren()`で旧slideと旧styleを破棄し、pageを0、inkを空へ戻します。HighlighterのローカルON/OFF状態だけは維持します。
+slideは`document.importNode(sourceSlide, true)`でcloneし、`slide-root`のopen Shadow DOMへ追加します。入力documentのnodeを移動しません。読み直し時は`replaceChildren()`で旧slideと旧styleを破棄し、page、ink、Highlighter modeを初期状態へ戻します。
 
 入力HTMLの全`style` textを新しい管理対象`style` elementへコピーします。Shadow DOM内へ限定するため、bare HTMLに含まれる`body, html`などのglobal selectorがツールUIを汚染しません。runtime側の小さなshell styleでSVGをpresentation領域へaspect ratioを保って収めます。
 
