@@ -28,7 +28,7 @@ function buildHtml(projectRoot) {
 function writeDistribution(projectRoot) {
   const outputDirectory = path.join(projectRoot, 'dist');
   fs.mkdirSync(outputDirectory, { recursive:true });
-  const outputPath = path.join(outputDirectory, 'index.html');
+  const outputPath = path.join(outputDirectory, 'marp-presenter.html');
   fs.writeFileSync(outputPath, buildHtml(projectRoot));
   return outputPath;
 }

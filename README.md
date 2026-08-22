@@ -4,7 +4,7 @@ Marp CLIの`--template bare`出力をファイルとして読み込み、slide D
 
 ## 実行方法
 
-1. 配布用の`dist/index.html`をブラウザで`file://`として開きます。
+1. 配布用の`dist/marp-presenter.html`をブラウザで`file://`として開きます。
 2. **Open Marp HTML**を押します。
 3. Marp bare HTMLを選択します。
 4. `File.text()`と`DOMParser`で解析されたDOM/CSSが表示され、Audienceのheader/footerは非表示になります。
@@ -22,7 +22,7 @@ Marp CLIの`--template bare`出力をファイルとして読み込み、slide D
 npm run build
 ```
 
-開発コードは`src/*.js`、`styles.css`、`index.html`に分割したままテストします。ビルドはそれらをインライン化した`dist/index.html`を生成します。配布・実行に必要なプレゼンツール本体はこのHTML 1枚だけです。選択して読み込むMarp bare HTMLは別ファイルです。
+開発コードは`src/*.js`、`styles.css`、`index.html`に分割したままテストします。ビルドはそれらをインライン化した`dist/marp-presenter.html`を生成します。配布・実行に必要なプレゼンツール本体はこのHTML 1枚だけです。選択して読み込むMarp bare HTMLは別ファイルです。
 
 ## Marp HTMLの作成
 
@@ -69,7 +69,7 @@ slideは`document.importNode(sourceSlide, true)`でcloneし、`slide-root`のope
 
 ## Presenter Viewと同期
 
-Audienceが`window.open()`を`popup=yes`、初期最大1280×720で呼び出し、その子Window参照を保持します。Presenterは`window.opener`を使用します。両側とも同じ`index.html` runtimeを利用し、iframeは使用しません。
+Audienceが`window.open()`を`popup=yes`、初期最大1280×720で呼び出し、その子Window参照を保持します。Presenterは`window.opener`を使用します。両側とも同じ`marp-presenter.html` runtimeを利用し、iframeは使用しません。
 
 Presenterの`presenter-ready`に対し、Audienceは`presentation-load`（presentation IDと元のMarp HTML source）、続いて`state-sync`（page index、strokes、generation）を送ります。Presenterはsourceを同じadapterで再解析し、自身のShadow DOMへDOM/CSSを再構築します。同じpresentation IDの重複loadは無視し、generation driftを防ぎます。閉じて開き直した場合も同じ初期同期を行います。
 
@@ -87,7 +87,7 @@ pointはslide矩形基準の`0..1`へ正規化し、線幅もslide widthに対�
 
 - iframeは使用しません。
 - 入力HTML内のscriptは実行しません。このためscript依存のMarp拡張は動作しません。
-- v1は外部相対assetに対応しません。`src="./images/foo.png"`やCSSの`url("./bg.png")`は選択元Fileの隣接directoryを基準に解決できません。
+- 相対assetは選択したMarp HTMLではなく、実行中の`marp-presenter.html`を基準に解決されます。`marp-presenter.html`をMarp HTMLと同じdirectoryへ置けば、両者の`./images/foo.png`が同じ場所を指す構成で画像を表示できます。別directoryに置く場合は利用できません。
 - `data:` URIなどでself-contained化されたassetは利用できます。
 - annotationの永続化、Undo / Redo、exportはありません。
 - normal pen、eraser、色/線幅UI、speaker notes、next preview、timer、overviewはありません。
