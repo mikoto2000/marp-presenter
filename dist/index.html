@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Marp Presenter PoC</title><style>
+:root { color-scheme: dark; font-family: system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #16181d; }
+body { display: grid; grid-template-rows: auto 1fr auto; }
+header, footer { padding: .65rem; display: flex; align-items: center; gap: .65rem; background: #242832; }
+.file-button { padding: .45rem .75rem; border: 1px solid #697386; border-radius: .25rem; cursor: pointer; background:#333845; }
+.file-button input { position:absolute; width:1px; height:1px; opacity:0; }
+button { padding: .45rem .75rem; }
+#status { color: #b9c3d7; }
+#stage, #presentation-root { position: relative; min-height: 0; width:100%; height:100%; overflow: hidden; }
+#slide-root, #ink { position: absolute; inset: 0; width: 100%; height: 100%; }
+#ink { pointer-events: none; touch-action: none; z-index: 2; }
+#ink.active { pointer-events: auto; cursor: crosshair; }
+footer { justify-content: space-between; }
+body.presenter { grid-template-rows: 1fr auto; }
+body.presenter #controls { display:none; }
+body.audience-loaded { grid-template-rows: 1fr; }
+body.audience-loaded #controls, body.audience-loaded footer { display:none; }
+
+</style></head>
+<body>
+  <header id="controls">
+    <label class="file-button">Open Marp HTML <input id="marp-file" type="file" accept=".html,text/html"></label>
+    <button id="presenter" disabled>Open Presenter View</button>
+    <span id="status" role="status">Ready</span>
+  </header>
+  <main id="stage"><div id="presentation-root"><div id="slide-root" class="marpit"></div><canvas id="ink"></canvas></div></main>
+  <footer><span id="page">0 / 0</span><span id="mode">Highlighter OFF</span></footer>
+  <script>
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MarpPresenter = Object.assign(root.MarpPresenter || {}, api);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  class PresentationState {
+    constructor() {
+      this.slideIndex = 0;
+      this.strokes = new Map();
+      this.generation = 0;
+    }
+  }
+
+  class PresentationController {
+    constructor(state, adapter, onChange = () => {}) {
+      this.state = state;
+      this.adapter = adapter;
+      this.onChange = onChange;
+      this.presentationMode = false;
+    }
+    goTo(index, notify = true) {
+      const last = Math.max(0, this.adapter.getSlideCount() - 1);
+      const next = Math.max(0, Math.min(index, last));
+      this.adapter.showSlide(next);
+      this.state.slideIndex = next;
+      if (notify) this.onChange(next);
+      return next;
+    }
+    previous() { return this.goTo(this.state.slideIndex - 1); }
+    next() { return this.goTo(this.state.slideIndex + 1); }
+    togglePresentation() { this.presentationMode = !this.presentationMode; return this.presentationMode; }
+  }
+
+  function commandForKey(event) {
+    const key = event.key.toLowerCase();
+    if (!event.ctrlKey && key === 'p') return 'open-presenter';
+    if (!event.ctrlKey && event.key === 'ArrowLeft') return 'previous';
+    if (!event.ctrlKey && event.key === 'ArrowRight') return 'next';
+    if (event.ctrlKey && key === 'i') return 'enable-highlighter';
+    if (event.ctrlKey && key === 'm') return 'clear';
+    if (!event.ctrlKey && event.key === 'Escape') return 'disable-highlighter';
+    return null;
+  }
+
+  function presenterPopupFeatures(screenLike) {
+    const width = Math.min(1280, screenLike.availWidth);
+    const height = Math.min(720, screenLike.availHeight);
+    const left = Math.max(0, Math.round((screenLike.availWidth - width) / 2));
+    const top = Math.max(0, Math.round((screenLike.availHeight - height) / 2));
+    return `popup=yes,width=${width},height=${height},left=${left},top=${top}`;
+  }
+
+  return { PresentationState, PresentationController, commandForKey, presenterPopupFeatures };
+});
+
+</script><script>
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MarpPresenter = Object.assign(root.MarpPresenter || {}, api);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const HIGHLIGHTER_STYLE = Object.freeze({ color: '#ffeb3b', alpha: 0.32, widthRatio: 0.025 });
+
+  function normalizePoint(clientX, clientY, rect) {
+    return {
+      x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
+    };
+  }
+  function denormalizePoint(point, rect) {
+    return { x: rect.left + point.x * rect.width, y: rect.top + point.y * rect.height };
+  }
+  function projectStroke(stroke, rect) {
+    return { width: rect.width * stroke.widthRatio, points: stroke.points.map(p => denormalizePoint(p, rect)) };
+  }
+
+  class AnnotationModel {
+    constructor(idFactory) {
+      this.strokes = new Map();
+      this.generation = 0;
+      this.highlighterEnabled = false;
+      this.idFactory = idFactory || (() => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
+    }
+    createId() { return this.idFactory(); }
+    enable() { this.highlighterEnabled = true; return true; }
+    disable() { this.highlighterEnabled = false; return false; }
+    reset() { this.strokes.clear(); this.generation = 0; }
+    start(id, widthRatio, point, generation) {
+      if (generation !== this.generation) return false;
+      this.strokes.set(id, { id, widthRatio, points: [point], complete: false, generation });
+      return true;
+    }
+    addPoints(id, points, generation) {
+      const stroke = this.strokes.get(id);
+      if (!stroke || generation !== this.generation || stroke.generation !== generation) return false;
+      stroke.points.push(...points);
+      return true;
+    }
+    end(id, generation) {
+      const stroke = this.strokes.get(id);
+      if (!stroke || generation !== this.generation) return false;
+      stroke.complete = true;
+      return true;
+    }
+    clear(generation = this.generation + 1) {
+      if (generation < this.generation) return false;
+      this.generation = generation;
+      this.strokes.clear();
+      return true;
+    }
+    replace(strokes, generation) {
+      if (generation < this.generation) return false;
+      this.generation = generation;
+      this.strokes = new Map(strokes.map(s => [s.id, { ...s, points: s.points.map(p => ({ ...p })) }]));
+      return true;
+    }
+  }
+
+  return { HIGHLIGHTER_STYLE, normalizePoint, denormalizePoint, projectStroke, AnnotationModel };
+});
+
+</script><script>
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MarpPresenter = Object.assign(root.MarpPresenter || {}, api);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const SOURCE = 'marp-presentation-poc';
+  const TYPES = new Set(['state-sync','slide-change','stroke-start','stroke-points','stroke-end','clear','presenter-ready','presentation-load']);
+  const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
+  function isMessage(m) {
+    if (!m || m.source !== SOURCE || !TYPES.has(m.type)) return false;
+    if (m.type === 'slide-change') return Number.isInteger(m.slideIndex);
+    if (m.type === 'clear') return Number.isInteger(m.generation);
+    if (m.type === 'stroke-start') return typeof m.strokeId === 'string' && Number.isFinite(m.widthRatio) && point(m.point) && Number.isInteger(m.generation);
+    if (m.type === 'stroke-points') return typeof m.strokeId === 'string' && Array.isArray(m.points) && m.points.every(point) && Number.isInteger(m.generation);
+    if (m.type === 'stroke-end') return typeof m.strokeId === 'string' && Number.isInteger(m.generation);
+    if (m.type === 'state-sync') return Number.isInteger(m.slideIndex) && Array.isArray(m.strokes) && Number.isInteger(m.generation);
+    if (m.type === 'presentation-load') return typeof m.presentationId === 'string' && m.presentationId.length > 0 && typeof m.htmlSource === 'string' && m.htmlSource.length > 0;
+    return true;
+  }
+  function applyMessage(message, target) {
+    if (!isMessage(message)) return false;
+    if (message.type === 'slide-change') {
+      target.slide?.(message.slideIndex);
+      return true;
+    }
+    const routes = { 'slide-change':'slide', 'stroke-start':'start', 'stroke-points':'points', 'stroke-end':'end', clear:'clear', 'state-sync':'state', 'presenter-ready':'ready', 'presentation-load':'load' };
+    target[routes[message.type]]?.(message);
+    return true;
+  }
+  const envelope = body => ({ source: SOURCE, ...body });
+  function makeStateSync(slideIndex, strokes, generation) {
+    return envelope({ type:'state-sync', slideIndex, strokes:Array.from(strokes.values()).map(s => ({...s, points:s.points.map(p => ({...p}))})), generation });
+  }
+  function createOriginPolicy(locationLike) {
+    const file = locationLike.protocol === 'file:';
+    return {
+      targetOrigin: file ? '*' : locationLike.origin,
+      accepts: eventOrigin => file ? eventOrigin === 'null' : eventOrigin === locationLike.origin
+    };
+  }
+  return { SOURCE, isMessage, applyMessage, envelope, makeStateSync, createOriginPolicy };
+});
+
+</script><script>
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MarpPresenter = Object.assign(root.MarpPresenter || {}, api);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  async function readHtmlFile(file) {
+    if (!file || typeof file.text !== 'function') throw new Error('Select an HTML file.');
+    const htmlName = /\.html?$/i.test(file.name || '');
+    const htmlType = !file.type || file.type === 'text/html';
+    if (!htmlName || !htmlType) throw new Error('The selected file must be an HTML file.');
+    return file.text();
+  }
+
+  class MarpDocumentAdapter {
+    constructor(parser, targetDocument) {
+      this.parser = parser;
+      this.targetDocument = targetDocument;
+    }
+    parse(source) {
+      if (typeof source !== 'string' || !source.trim()) throw new Error('The HTML file is empty.');
+      const parsed = this.parser.parseFromString(source, 'text/html');
+      const parseError = parsed.querySelector?.('parsererror');
+      if (parseError) throw new Error(`HTML parse failed: ${parseError.textContent}`);
+      const slides = Array.from(parsed.querySelectorAll?.('body > svg[data-marpit-svg], .marpit > svg[data-marpit-svg]') || []);
+      if (!slides.length) throw new Error('The file is not recognized as Marp bare HTML.');
+      const styles = Array.from(parsed.querySelectorAll?.('style') || []);
+      return { slides, styles, metadata:{ slideCount:slides.length } };
+    }
+    import(parsedContent) {
+      const slides = parsedContent.slides.map(sourceSlide => {
+        const imported = this.targetDocument.importNode(sourceSlide, true);
+        imported.querySelectorAll?.('script').forEach(script => script.remove());
+        return imported;
+      });
+      const styles = parsedContent.styles.map(sourceStyle => {
+        const style = this.targetDocument.createElement('style');
+        style.dataset.marpImported = 'true';
+        style.textContent = sourceStyle.textContent;
+        return style;
+      });
+      return { slides, styles, metadata:parsedContent.metadata };
+    }
+    replace(slideRoot, styleRoot, importedContent) {
+      slideRoot.replaceChildren(...importedContent.slides);
+      styleRoot.replaceChildren(...importedContent.styles);
+    }
+    load(source, slideRoot, styleRoot) {
+      const imported = this.import(this.parse(source));
+      this.replace(slideRoot, styleRoot, imported);
+      return imported;
+    }
+  }
+  class EmbeddedSlideAdapter {
+    constructor(root) { this.root=root; this.slides=[]; }
+    refresh() { this.slides=Array.from(this.root.children); }
+    getSlides() { return this.slides; }
+    getSlideCount() { return this.slides.length; }
+    showSlide(index) { this.slides.forEach((slide,i)=>i===index?slide.removeAttribute('hidden'):slide.setAttribute('hidden','')); }
+    getCurrentSlideElement() { return this.slides.find(slide=>!slide.hasAttribute('hidden'))||null; }
+    getCurrentSlideRect() { return this.getCurrentSlideElement()?.getBoundingClientRect()||null; }
+  }
+  function fitSlideSize(containerWidth, containerHeight, slideWidth, slideHeight) {
+    if (containerWidth <= 0 || containerHeight <= 0 || slideWidth <= 0 || slideHeight <= 0) return {width:0,height:0};
+    const scale=Math.min(containerWidth/slideWidth,containerHeight/slideHeight);
+    return {width:slideWidth*scale,height:slideHeight*scale};
+  }
+  return { readHtmlFile, MarpDocumentAdapter, EmbeddedSlideAdapter, fitSlideSize };
+});
+
+</script><script>
+(function () {
+  'use strict';
+  const M = window.MarpPresenter;
+  const elements = {
+    file:document.querySelector('#marp-file'), presenter:document.querySelector('#presenter'), status:document.querySelector('#status'),
+    stage:document.querySelector('#stage'), slideRoot:document.querySelector('#slide-root'),
+    canvas:document.querySelector('#ink'), page:document.querySelector('#page'), mode:document.querySelector('#mode')
+  };
+  const isPresenter = new URLSearchParams(location.search).get('role') === 'presenter';
+  if (isPresenter) document.body.classList.add('presenter');
+  const shadow=elements.slideRoot.attachShadow({mode:'open'});
+  const shellStyle=document.createElement('style');
+  shellStyle.textContent='.slides{position:absolute;inset:0}.slides>svg{position:absolute!important;inset:0;margin:auto;max-width:100%!important;max-height:100%!important;width:auto!important;height:auto!important}.slides>[hidden]{display:none!important}';
+  const importedStyles=document.createElement('div'),slideContainer=document.createElement('div');
+  importedStyles.hidden=true;slideContainer.className='slides marpit';shadow.append(shellStyle,importedStyles,slideContainer);
+
+  class AnnotationRenderer {
+    constructor(canvas,model,rectProvider){this.canvas=canvas;this.model=model;this.rectProvider=rectProvider;this.resize();}
+    resize(){const dpr=devicePixelRatio||1,r=this.canvas.getBoundingClientRect();this.canvas.width=Math.round(r.width*dpr);this.canvas.height=Math.round(r.height*dpr);this.ctx=this.canvas.getContext('2d');this.ctx.setTransform(dpr,0,0,dpr,0,0);this.render();}
+    render(){const ctx=this.ctx,rect=this.rectProvider();if(!ctx)return;ctx.clearRect(0,0,this.canvas.clientWidth,this.canvas.clientHeight);if(!rect)return;const own=this.canvas.getBoundingClientRect(),local={left:rect.left-own.left,top:rect.top-own.top,width:rect.width,height:rect.height};ctx.save();ctx.beginPath();ctx.rect(local.left,local.top,local.width,local.height);ctx.clip();ctx.strokeStyle=M.HIGHLIGHTER_STYLE.color;ctx.globalAlpha=M.HIGHLIGHTER_STYLE.alpha;ctx.lineCap='round';ctx.lineJoin='round';for(const stroke of this.model.strokes.values()){if(!stroke.points.length)continue;const projected=M.projectStroke(stroke,local);ctx.lineWidth=projected.width;ctx.beginPath();const first=projected.points[0];ctx.moveTo(first.x,first.y);for(const q of projected.points.slice(1))ctx.lineTo(q.x,q.y);if(projected.points.length===1)ctx.lineTo(first.x+.01,first.y);ctx.stroke();}ctx.restore();}
+  }
+
+  const state=new M.PresentationState(),model=new M.AnnotationModel(),slides=new M.EmbeddedSlideAdapter(slideContainer);
+  const marp=new M.MarpDocumentAdapter(new DOMParser(),document);
+  let htmlSource='',presentationId='',peer=isPresenter?window.opener:null,activeId=null,pending=[],raf=0;
+  const originPolicy=M.createOriginPolicy(location);
+  const send=body=>{if(peer&&!peer.closed)peer.postMessage(M.envelope(body),originPolicy.targetOrigin);};
+  const updateStatus=message=>{elements.status.textContent=message;elements.page.textContent=slides.getSlideCount()?`${state.slideIndex+1} / ${slides.getSlideCount()}`:'0 / 0';elements.mode.textContent=`Highlighter ${model.highlighterEnabled?'ON':'OFF'}`;};
+  const controller=new M.PresentationController(state,slides,index=>{send({type:'slide-change',slideIndex:index});updateStatus('Slide changed');renderer.render();});
+  const renderer=new AnnotationRenderer(elements.canvas,model,()=>slides.getCurrentSlideRect());
+
+  function layoutSlides(){
+    const bounds=slideContainer.getBoundingClientRect();
+    for(const slide of slides.getSlides()){
+      const values=(slide.getAttribute('viewBox')||'0 0 1280 720').trim().split(/\s+/).map(Number);
+      const size=M.fitSlideSize(bounds.width,bounds.height,values[2]||1280,values[3]||720);
+      slide.style.setProperty('width',`${size.width}px`,'important');
+      slide.style.setProperty('height',`${size.height}px`,'important');
+    }
+  }
+
+  function loadSource(source,{announce=false,id=''}={}){
+    if(id&&id===presentationId)return false;
+    const imported=marp.load(source,slideContainer,importedStyles);
+    htmlSource=source;presentationId=id||globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`;slides.refresh();state.slideIndex=0;cancelLocal();model.reset();model.highlighterEnabled=false;elements.canvas.classList.remove('active');controller.goTo(0,false);elements.presenter.disabled=false;if(!isPresenter)document.body.classList.add('audience-loaded');layoutSlides();renderer.resize();updateStatus(`Loaded ${imported.metadata.slideCount} Marp slides`);
+    if(announce){send({type:'presentation-load',presentationId,htmlSource});sendState();}
+    return true;
+  }
+  elements.file.addEventListener('change',async()=>{const file=elements.file.files?.[0];if(!file)return;try{loadSource(await M.readHtmlFile(file),{announce:true});}catch(error){updateStatus(`Load failed: ${error.message}`);console.error(error);}});
+
+  function sendState(){if(htmlSource)send({type:'state-sync',slideIndex:state.slideIndex,strokes:Array.from(model.strokes.values()),generation:model.generation});}
+  function sendInitial(){if(htmlSource){send({type:'presentation-load',presentationId,htmlSource});sendState();}}
+  function openPresenter(){if(isPresenter||!htmlSource)return;const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('role','presenter');peer=window.open(url.href,'marp-presenter-view',M.presenterPopupFeatures(screen));if(!peer)updateStatus('Presenter popup was blocked');else{peer.focus();setTimeout(sendInitial,250);}}
+  elements.presenter.addEventListener('click',openPresenter);
+  let readyTimer=0;
+  if(isPresenter){elements.status.textContent='Waiting for Audience…';send({type:'presenter-ready'});readyTimer=setInterval(()=>{if(htmlSource){clearInterval(readyTimer);readyTimer=0;}else send({type:'presenter-ready'});},500);}
+
+  function trusted(event){return event.source===peer&&originPolicy.accepts(event.origin);}
+  window.addEventListener('message',event=>{if(!trusted(event)||!M.isMessage(event.data))return;M.applyMessage(event.data,{
+    load:m=>{try{loadSource(m.htmlSource,{id:m.presentationId});}catch(error){updateStatus(`Load failed: ${error.message}`);}},
+    slide:i=>{if(slides.getSlideCount()){controller.goTo(i,false);updateStatus('Synchronized');renderer.render();}},
+    start:m=>{model.start(m.strokeId,m.widthRatio,m.point,m.generation);renderer.render();},points:m=>{model.addPoints(m.strokeId,m.points,m.generation);renderer.render();},end:m=>model.end(m.strokeId,m.generation),
+    clear:m=>{cancelLocal();model.clear(m.generation);renderer.render();},
+    state:m=>{model.replace(m.strokes,m.generation);if(slides.getSlideCount())controller.goTo(m.slideIndex,false);renderer.render();updateStatus('State synchronized');},ready:sendInitial
+  });});
+
+  function clear(){cancelLocal();model.clear();renderer.render();send({type:'clear',generation:model.generation});updateStatus('Ink cleared');}
+  function setHighlighter(enabled){if(enabled)model.enable();else{endStroke();model.disable();}elements.canvas.classList.toggle('active',enabled);updateStatus('Mode changed');}
+  function editable(target){return target.matches?.('input,textarea,select,[contenteditable="true"]');}
+  window.addEventListener('keydown',event=>{if(editable(event.target))return;const command=M.commandForKey(event);if(!command)return;event.preventDefault();event.stopPropagation();({'previous':()=>controller.previous(),'next':()=>controller.next(),'open-presenter':openPresenter,'enable-highlighter':()=>setHighlighter(true),'disable-highlighter':()=>setHighlighter(false),clear})[command]();});
+
+  function pointFor(event){const rect=slides.getCurrentSlideRect();return rect&&M.normalizePoint(event.clientX,event.clientY,rect);}
+  function inside(event,rect){return rect&&event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;}
+  elements.canvas.addEventListener('pointerdown',event=>{const rect=slides.getCurrentSlideRect();if(!model.highlighterEnabled||!inside(event,rect))return;activeId=model.createId();const point=pointFor(event);model.start(activeId,M.HIGHLIGHTER_STYLE.widthRatio,point,model.generation);elements.canvas.setPointerCapture(event.pointerId);send({type:'stroke-start',strokeId:activeId,widthRatio:M.HIGHLIGHTER_STYLE.widthRatio,point,generation:model.generation});renderer.render();});
+  elements.canvas.addEventListener('pointermove',event=>{if(!activeId)return;const point=pointFor(event);pending.push(point);model.addPoints(activeId,[point],model.generation);renderer.render();if(!raf)raf=requestAnimationFrame(()=>{const points=pending.splice(0);raf=0;if(activeId&&points.length)send({type:'stroke-points',strokeId:activeId,points,generation:model.generation});});});
+  function flushPending(){if(raf){cancelAnimationFrame(raf);raf=0;}const points=pending.splice(0);if(activeId&&points.length)send({type:'stroke-points',strokeId:activeId,points,generation:model.generation});}
+  function endStroke(){if(!activeId)return;flushPending();model.end(activeId,model.generation);send({type:'stroke-end',strokeId:activeId,generation:model.generation});activeId=null;}
+  function cancelLocal(){if(raf)cancelAnimationFrame(raf);raf=0;pending=[];activeId=null;}
+  elements.canvas.addEventListener('pointerup',endStroke);elements.canvas.addEventListener('pointercancel',endStroke);
+  new ResizeObserver(()=>{layoutSlides();renderer.resize();}).observe(elements.stage);document.addEventListener('fullscreenchange',()=>{layoutSlides();renderer.resize();});
+})();
+
+</script>
+</body></html>

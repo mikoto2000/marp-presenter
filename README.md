@@ -4,7 +4,7 @@ Marp CLIの`--template bare`出力をファイルとして読み込み、slide D
 
 ## 実行方法
 
-1. `index.html`をブラウザで`file://`として開きます。
+1. 配布用の`dist/index.html`をブラウザで`file://`として開きます。
 2. **Open Marp HTML**を押します。
 3. Marp bare HTMLを選択します。
 4. `File.text()`と`DOMParser`で解析されたDOM/CSSが表示され、Audienceのheader/footerは非表示になります。
@@ -13,6 +13,14 @@ Marp CLIの`--template bare`出力をファイルとして読み込み、slide D
 同梱の`fixture/slides.html`を選ぶと3枚のスライドで確認できます。
 
 読み込み後のAudienceはスライド専用表示になります。別のHTMLへ読み替える場合はAudienceページを再読み込みし、File Pickerから選び直してください。Presenterのページ番号footerは維持されます。
+
+## 単一HTMLのビルド
+
+```sh
+npm run build
+```
+
+開発コードは`src/*.js`、`styles.css`、`index.html`に分割したままテストします。ビルドはそれらをインライン化した`dist/index.html`を生成します。配布・実行に必要なプレゼンツール本体はこのHTML 1枚だけです。選択して読み込むMarp bare HTMLは別ファイルです。
 
 ## Marp HTMLの作成
 
