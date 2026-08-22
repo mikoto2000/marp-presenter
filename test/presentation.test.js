@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PresentationState, PresentationController, commandForKey } = require('../src/presentation.js');
+const { PresentationState, PresentationController, commandForKey, presenterPopupFeatures } = require('../src/presentation.js');
 
 test('navigation clamps at the first and last slide', () => {
   const state = new PresentationState();
@@ -21,4 +21,8 @@ test('P toggles presentation and arrows navigate', () => {
 test('Ctrl+I and Ctrl+M map to annotation commands', () => {
   assert.equal(commandForKey({ key: 'i', ctrlKey: true }), 'toggle-highlighter');
   assert.equal(commandForKey({ key: 'm', ctrlKey: true }), 'clear');
+});
+
+test('Presenter View requests a dedicated popup window', () => {
+  assert.equal(presenterPopupFeatures({ availWidth:1920, availHeight:1080 }), 'popup=yes,width=1280,height=720,left=320,top=180');
 });
