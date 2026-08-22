@@ -1,73 +1,86 @@
 # Marp Presenter PoC
 
-Marp CLI の `--template bare` 出力を `file://` iframe に読み込み、Marp をレンダラーとしてだけ使うプレゼンテーション PoC です。ページ操作、Presenter View、正規化座標の蛍光ペン、`postMessage` 同期をホスト側で実装しています。バックエンドは不要です。
+Marp CLIの`--template bare`出力をファイルとして読み込み、slide DOMとCSSを自作ツールへ埋め込むプレゼンテーションPoCです。iframe、Web server、Marpの標準プレゼンテーションruntimeは使用しません。
 
-## 起動方法
+## 実行方法
 
-1. `index.html` を Chrome / Edge / Firefox で `file://` として開きます。
-2. Marp bare HTML の絶対 `file://` URLを入力して **Open** を押します。まず `fixture/slides.html` を利用できます。
-3. 状態欄が `DOM access OK (3 slides)` になったことを確認します。
-4. **Open Presenter View** はブラウザのユーザー操作内で別ウィンドウを開きます。ポップアップが拒否された場合は、このファイルに対して許可してください。
+1. `index.html`をブラウザで`file://`として開きます。
+2. **Open Marp HTML**を押します。
+3. Marp bare HTMLを選択します。
+4. `File.text()`と`DOMParser`で解析されたDOM/CSSが表示されます。
+5. `P`でPresentation modeを切り替えます。
 
-Marp HTML の生成例:
+同梱の`fixture/slides.html`を選ぶと3枚のスライドで確認できます。
+
+## Marp HTMLの作成
 
 ```sh
 marp --template bare slides.md -o slides.html
 ```
 
-生成物の相対URLは iframe 内のHTMLを基準に解決されます。Blobへの変換やscriptの再評価は行いません。
+fixtureは`fixture/slides.md`から、ローカルのMarp CLIで実際に生成したbare HTMLです。
 
-## 操作
+## Shortcut
 
 | キー | 動作 |
 |---|---|
-| `P` | Presentation mode ON/OFF（可能なら Fullscreen API） |
-| `←` / `→` | 前 / 次のスライド |
-| `Ctrl+I` | このウィンドウだけの Highlighter ON/OFF |
-| `Ctrl+M` | 全ink消去、相手にも同期（モードは維持） |
+| `P` | Presentation mode ON/OFF |
+| `←` / `→` | 前 / 次のslide |
+| `Ctrl+I` | このWindowだけのHighlighter ON/OFF |
+| `Ctrl+M` | 全ink消去・相手Windowにも同期 |
 
-入力欄などの編集可能要素にフォーカスがある間、ショートカットは奪いません。描画はスライド内でのみ開始でき、開始後は Pointer Capture により外へ出ても継続します。描画点と線幅はスライド矩形に対して正規化され、canvas はモデルから毎回再描画されます。
+編集可能要素にフォーカスがある場合はショートカットを処理しません。Fullscreen APIが拒否されてもCSSのpresentation modeは維持されます。`Esc`は自作ショートカットとして扱いません。
 
-## 構成
+## Architecture
 
-- `MarpDocumentAdapter`: iframe DOM へのアクセス、top-level `section` の検出、表示切替
-- `PresentationController`: 0-basedページ状態、範囲制限、presentation mode
-- `AnnotationModel` / `AnnotationRenderer`: strokeモデル、座標変換、clip、resize再描画
-- `app.js`: Pointer Events、rAF単位のpoint送信、window lifecycle、ショートカット
-- `sync.js`: namespace付きメッセージ検証とprotocol dispatch
+- `MarpDocumentAdapter`: `DOMParser`による解析、bare HTML検証、slide/styleのimportと再ロードcleanup
+- `EmbeddedSlideAdapter`: Shadow DOM内slide list、現在slide、表示切替、表示矩形
+- `PresentationController`: 0-based page state、境界制限、presentation mode
+- `AnnotationModel` / `AnnotationRenderer`: 正規化stroke、generation、canvas全面再描画
+- `sync.js`: namespace・schema検証付き`postMessage` protocol
+- `app.js`: File input、Presenter lifecycle、Pointer Events、rAF batching、fullscreen/resize
 
-Audience が `window.open()` の戻り値、Presenter が `window.opener` を保持します。同期対象はページ、stroke、clearで、Highlighter ON/OFFは同期しません。Presenterの `presenter-ready` とiframeロード後のstate syncにより再接続時も復元します。Clearは単調増加 `generation` を持ち、古いgenerationのpointを拒否します。
+## HTML解析とDOM/CSS import
 
-## `file://` とブラウザ互換性
+選択した`File`を`File.text()`で読み、`DOMParser.parseFromString(source, "text/html")`へ渡します。現行Marp CLIのbare出力に合わせ、`body > svg[data-marpit-svg]`をslideとして認識します。互換性のため`.marpit > svg[data-marpit-svg]`も認識します。任意の`section`があるだけのHTMLは受理しません。
 
-`file:` の同一オリジン判定はWeb標準上実装依存であり、多くの現行ブラウザは各ローカルファイルを **opaque origin** として扱います。同じディレクトリでも親から `iframe.contentDocument` / `contentWindow.document` を読む操作が `SecurityError`、またはアクセス不能なdocumentとして失敗する可能性があります。PoCはload時に直接アクセスを試し、結果を画面へ `DOM access OK` / `DOM access failed: SecurityError ...` と表示します。回避用フラグを前提にしません。
+slideは`document.importNode(sourceSlide, true)`でcloneし、`slide-root`のopen Shadow DOMへ追加します。入力documentのnodeを移動しません。読み直し時は`replaceChildren()`で旧slideと旧styleを破棄し、pageを0、inkを空へ戻します。HighlighterのローカルON/OFF状態だけは維持します。
 
-2026-08-22 に同梱fixtureを headless（標準security設定、ローカルfile access緩和フラグなし）で実測しました。
+入力HTMLの全`style` textを新しい管理対象`style` elementへコピーします。Shadow DOM内へ限定するため、bare HTMLに含まれる`body, html`などのglobal selectorがツールUIを汚染しません。runtime側の小さなshell styleでSVGをpresentation領域へaspect ratioを保って収めます。
 
-| 項目 | Chrome 151.0.7922.170 | Edge 151.0.4129.101 | Firefox 154.0 |
-|---|---|---|---|
-| `file:` iframe load | 成功 | 成功 | 成功 |
-| `contentDocument` / 親からDOM操作 | **失敗**: `SecurityError`、origin `"null"` のcross-origin frame accessをblock | **失敗**: Chromeと同じ `SecurityError` | **失敗**: `SecurityError: Permission denied to access property "document" on cross-origin object` |
-| fixture 1枚目の表示 | 成功 | 成功 | 成功 |
-| relative asset | HTMLロードは確認。2枚目へのDOM navigation不能のため画像の画面確認は未実施 | 同左 | 同左 |
-| `window.open` / 双方向`postMessage` | headless試験では未実施（ユーザー操作・popup設定を要する） | 同左 | 同左 |
-| Fullscreen | headless試験では未実施（ユーザー操作を要する） | 同左 | 同左 |
+## scriptを実行しない措置
 
-この結果により、対象3ブラウザの標準設定ではPhase 1のiframe表示は成功する一方、直接DOM方式はPhase 1で技術的にblockされることが判明しました。そのため、そのDOMに依存するnavigation・現在slide矩形・annotation・Presenter表示同期のend-to-end完了条件はこの起動方式では満たせません。コードは直接アクセスが許可される環境向けのPoCとして可能な範囲まで実装してありますが、製品化には下記のiframe-side runtime方式が必須です。特に「iframe表示成功」は「DOMアクセス成功」を意味しません。
+入力HTML全体を現在documentへ挿入せず、検証済みslide SVGとstyle textだけを明示的にimportします。slide clone内に`script`があった場合も挿入前に削除します。入力HTML側のscript elementはimport対象外です。
 
-`postMessage` は通常originなら明示的な `location.origin` を使用します。`file:` は送信先がopaque originで厳密な `targetOrigin` を指定できないため、その場合に限り `"*"` を使い、受信側で既知の `Window` (`event.source`)・`event.origin === "null"`・namespace・message schemaをすべて検証します。
+`eval`、`new Function`、dynamic script生成は使用しません。そのためMarp bare HTMLに含まれるauto-scaling等の補助scriptも実行されません。v1は固定サイズのSVG viewBoxをhost側でscaleします。
 
-### 手動確認
+## Presenter Viewと同期
 
-各ブラウザで fixture を開き、(1) 3スライドと相対SVG、(2) 状態欄のDOMアクセス結果、(3) 左右移動、(4) Presenter起動と双方向ページ同期、(5) 両側からの描画とサイズ違いでの位置、(6) Clearと再接続、(7) fullscreen入退場を確認してください。
+Audienceが`window.open()`の子Window参照を保持し、Presenterは`window.opener`を使用します。両側とも同じ`index.html` runtimeを利用し、iframeは使用しません。
 
-DOMアクセスが拒否されるブラウザではnavigationとannotationのスライド矩形取得が成立しないため、PoCの主要機能は利用できません。製品化時の推奨構成は、Marp HTML生成時に同梱する iframe-side runtime が同一document内でMarp DOMを操作し、host runtimeとは検証済み `postMessage` protocolだけで通信する方式です。
+Presenterの`presenter-ready`に対し、Audienceは`presentation-load`（元のMarp HTML source）、続いて`state-sync`（page index、strokes、generation）を送ります。Presenterはsourceを同じadapterで再解析し、自身のShadow DOMへDOM/CSSを再構築します。閉じて開き直した場合も同じ初期同期を行います。
 
-```text
-Host runtime ⇅ postMessage ⇅ iframe-side runtime → Marp DOM
-```
+protocolは`slide-change`、`stroke-start`、`stroke-points`、`stroke-end`、`clear`、`state-sync`、`presentation-load`、`presenter-ready`を扱い、すべて`source: "marp-presentation-poc"`を持ちます。通常originでは明示originを使い、opaqueな`file:` originでのみ送信先`"*"`を使用します。その場合も既知の`event.source`、`event.origin === "null"`、namespace、schemaを検証します。BroadcastChannelは使用しません。
 
-またはローカルHTTPサーバー/desktop applicationの明示的なorigin管理へ移行します。
+## Highlighter
+
+Pointer EventsとPointer Captureを使用します。描画開始は`currentSlideElement.getBoundingClientRect()`内に限定し、開始後にpointerが外へ出てもstrokeを継続します。canvas描画はslide矩形でclipします。
+
+pointはslide矩形基準の`0..1`へ正規化し、線幅もslide widthに対するratioで保持します。表示サイズが異なっても同じ位置へ再投影されます。canvas bitmapは状態にせず、resize、fullscreen、page変更時にstroke modelから全面再描画します。
+
+描画中のpointは`requestAnimationFrame`ごとにまとめて送ります。stroke IDは`crypto.randomUUID()`を優先します。Clearは単調増加generationを持ち、古いpending pointを拒否します。Inkはpresentation全体で共有し、page変更では消去しません。
+
+## 制約
+
+- iframeは使用しません。
+- 入力HTML内のscriptは実行しません。このためscript依存のMarp拡張は動作しません。
+- v1は外部相対assetに対応しません。`src="./images/foo.png"`やCSSの`url("./bg.png")`は選択元Fileの隣接directoryを基準に解決できません。
+- `data:` URIなどでself-contained化されたassetは利用できます。
+- annotationの永続化、Undo / Redo、exportはありません。
+- normal pen、eraser、色/線幅UI、speaker notes、next preview、timer、overviewはありません。
+- File System Access API、directory picker、asset Blob URL rewritingは実装しません。
+
+将来外部assetへ対応する場合は、directory picker、assetのBlob URL化、またはMarp出力のself-contained化を検討します。
 
 ## テスト
 
@@ -75,11 +88,19 @@ Host runtime ⇅ postMessage ⇅ iframe-side runtime → Marp DOM
 npm test
 ```
 
-Node標準test runnerのみを使い、navigation境界、ショートカット、座標往復、stroke lifecycle、Clear generation、protocol validation、remote dispatch、reconnect stateをテストします。実ブラウザの `file:` security policy、popup、Fullscreen、相対assetは自動テストで偽装せず手動対象としています。
+Node標準test runnerで、File.text、Marp検証、DOM clone、script除外、slide/style cleanup、実Marp fixture構造、navigation境界、shortcut、座標往復、relative width、resize再投影、stroke lifecycle、Clear generation、message schema、remote dispatch、Presenter source/state reconnectをテストします。
 
-## PoCとして残る点
+`file://`でアプリshellが起動することは確認済みです。新方式のnative file picker操作はWindows automationの安全機構により今回の自動実測を完了できなかったため、次を手動確認対象としています。
 
-- bare HTMLのtop-level `section` をslideとみなす小さなadapterであり、将来のMarp DOM変更時はadapterだけを更新します。
-- 同時Clearの完全な分散競合解決はせず、generationによる「観測した新しいClear優先」です。
-- annotationsはpresentation全体の一時メモリで、slide切替では消えず、永続化・Undo・exportはありません。
-- productionではiframe-side runtimeまたは管理されたHTTP/custom protocol、protocol version、より厳密なschema、CSP、ブラウザmatrixのCIが必要です。
+- fixture選択後に`Loaded 3 Marp slides`と表示される
+- `←` / `→`で3枚を移動できる
+- Presenter popupと双方向同期
+- 両Windowからの描画、Clear、close/reopen
+- Presentation modeとfullscreenの入退場
+
+## 残課題
+
+- Marp CLIの出力構造変更時はadapter更新が必要です。
+- 補助scriptを意図的に実行しないため、scriptによるauto-scaling/custom element機能は対象外です。
+- CSSはShadow DOMで隔離しますが、themeがdocument-level環境を前提とする場合は互換性確認が必要です。
+- 製品化時はprotocol version、より厳密なstate schema、browser matrix E2E、入力sanitization方針が必要です。
