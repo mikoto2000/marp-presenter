@@ -31,5 +31,12 @@
   function makeStateSync(slideIndex, strokes, generation) {
     return envelope({ type:'state-sync', slideIndex, strokes:Array.from(strokes.values()).map(s => ({...s, points:s.points.map(p => ({...p}))})), generation });
   }
-  return { SOURCE, isMessage, applyMessage, envelope, makeStateSync };
+  function createOriginPolicy(locationLike) {
+    const file = locationLike.protocol === 'file:';
+    return {
+      targetOrigin: file ? '*' : locationLike.origin,
+      accepts: eventOrigin => file ? eventOrigin === 'null' : eventOrigin === locationLike.origin
+    };
+  }
+  return { SOURCE, isMessage, applyMessage, envelope, makeStateSync, createOriginPolicy };
 });

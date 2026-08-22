@@ -23,8 +23,8 @@
   const state=new M.PresentationState(),model=new M.AnnotationModel(),slides=new M.EmbeddedSlideAdapter(slideContainer);
   const marp=new M.MarpDocumentAdapter(new DOMParser(),document);
   let htmlSource='',peer=isPresenter?window.opener:null,activeId=null,pending=[],raf=0;
-  const targetOrigin=location.origin==='null'?'*':location.origin;
-  const send=body=>{if(peer&&!peer.closed)peer.postMessage(M.envelope(body),targetOrigin);};
+  const originPolicy=M.createOriginPolicy(location);
+  const send=body=>{if(peer&&!peer.closed)peer.postMessage(M.envelope(body),originPolicy.targetOrigin);};
   const updateStatus=message=>{elements.status.textContent=message;elements.page.textContent=slides.getSlideCount()?`${state.slideIndex+1} / ${slides.getSlideCount()}`:'0 / 0';elements.mode.textContent=`Highlighter ${model.highlighterEnabled?'ON':'OFF'}`;};
   const controller=new M.PresentationController(state,slides,index=>{send({type:'slide-change',slideIndex:index});updateStatus('Slide changed');renderer.render();});
   const renderer=new AnnotationRenderer(elements.canvas,model,()=>slides.getCurrentSlideRect());
@@ -39,9 +39,10 @@
   function sendState(){if(htmlSource)send({type:'state-sync',slideIndex:state.slideIndex,strokes:Array.from(model.strokes.values()),generation:model.generation});}
   function sendInitial(){if(htmlSource){send({type:'presentation-load',htmlSource});sendState();}}
   elements.presenter.addEventListener('click',()=>{const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('role','presenter');peer=window.open(url.href,'marp-presenter-view');if(!peer)updateStatus('Presenter popup was blocked');else setTimeout(sendInitial,250);});
-  if(isPresenter){elements.status.textContent='Waiting for Audience…';send({type:'presenter-ready'});}
+  let readyTimer=0;
+  if(isPresenter){elements.status.textContent='Waiting for Audience…';send({type:'presenter-ready'});readyTimer=setInterval(()=>{if(htmlSource){clearInterval(readyTimer);readyTimer=0;}else send({type:'presenter-ready'});},500);}
 
-  function trusted(event){return event.source===peer&&(location.origin==='null'?event.origin==='null':event.origin===location.origin);}
+  function trusted(event){return event.source===peer&&originPolicy.accepts(event.origin);}
   window.addEventListener('message',event=>{if(!trusted(event)||!M.isMessage(event.data))return;M.applyMessage(event.data,{
     load:m=>{try{loadSource(m.htmlSource);}catch(error){updateStatus(`Load failed: ${error.message}`);}},
     slide:i=>{if(slides.getSlideCount()){controller.goTo(i,false);updateStatus('Synchronized');renderer.render();}},
