@@ -4,6 +4,12 @@
   else root.MarpPresenter = Object.assign(root.MarpPresenter || {}, api);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const HIGHLIGHTER_STYLE = Object.freeze({ color: '#ffeb3b', alpha: 0.32, widthRatio: 0.025 });
+  const HIGHLIGHTER_PRESETS = Object.freeze([
+    Object.freeze({ name:'Yellow', color:'#ffeb3b' }),
+    Object.freeze({ name:'Light green', color:'#86efac' }),
+    Object.freeze({ name:'Light blue', color:'#7dd3fc' }),
+    Object.freeze({ name:'Orange', color:'#fb923c' })
+  ]);
 
   function normalizePoint(clientX, clientY, rect) {
     return {
@@ -29,9 +35,9 @@
     enable() { this.highlighterEnabled = true; return true; }
     disable() { this.highlighterEnabled = false; return false; }
     reset() { this.strokes.clear(); this.generation = 0; }
-    start(id, widthRatio, point, generation) {
+    start(id, widthRatio, point, generation, color = HIGHLIGHTER_STYLE.color) {
       if (generation !== this.generation) return false;
-      this.strokes.set(id, { id, widthRatio, points: [point], complete: false, generation });
+      this.strokes.set(id, { id, widthRatio, color, points: [point], complete: false, generation });
       return true;
     }
     addPoints(id, points, generation) {
@@ -60,5 +66,5 @@
     }
   }
 
-  return { HIGHLIGHTER_STYLE, normalizePoint, denormalizePoint, projectStroke, AnnotationModel };
+  return { HIGHLIGHTER_STYLE, HIGHLIGHTER_PRESETS, normalizePoint, denormalizePoint, projectStroke, AnnotationModel };
 });

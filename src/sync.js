@@ -6,11 +6,12 @@
   const SOURCE = 'marp-presentation-poc';
   const TYPES = new Set(['state-sync','slide-change','stroke-start','stroke-points','stroke-end','clear','presenter-ready','presentation-load']);
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
+  const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
   function isMessage(m) {
     if (!m || m.source !== SOURCE || !TYPES.has(m.type)) return false;
     if (m.type === 'slide-change') return Number.isInteger(m.slideIndex);
     if (m.type === 'clear') return Number.isInteger(m.generation);
-    if (m.type === 'stroke-start') return typeof m.strokeId === 'string' && Number.isFinite(m.widthRatio) && point(m.point) && Number.isInteger(m.generation);
+    if (m.type === 'stroke-start') return typeof m.strokeId === 'string' && Number.isFinite(m.widthRatio) && m.widthRatio > 0 && m.widthRatio <= .1 && color(m.color) && point(m.point) && Number.isInteger(m.generation);
     if (m.type === 'stroke-points') return typeof m.strokeId === 'string' && Array.isArray(m.points) && m.points.every(point) && Number.isInteger(m.generation);
     if (m.type === 'stroke-end') return typeof m.strokeId === 'string' && Number.isInteger(m.generation);
     if (m.type === 'state-sync') return Number.isInteger(m.slideIndex) && Array.isArray(m.strokes) && Number.isInteger(m.generation);
