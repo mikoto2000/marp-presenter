@@ -50,5 +50,23 @@
     return `popup=yes,width=${width},height=${height},left=${left},top=${top}`;
   }
 
-  return { PresentationState, PresentationController, commandForKey, presenterPopupFeatures };
+  function formatElapsed(milliseconds) {
+    const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainder = seconds % 60;
+    return [hours, minutes, remainder].map(value => String(value).padStart(2, '0')).join(':');
+  }
+
+  class OverviewController {
+    constructor() { this.columns = 0; }
+    get active() { return this.columns > 0; }
+    cycle() {
+      this.columns = this.columns === 0 ? 2 : this.columns === 2 ? 4 : this.columns === 4 ? 5 : 2;
+      return this.columns;
+    }
+    exit() { this.columns = 0; }
+  }
+
+  return { PresentationState, PresentationController, OverviewController, formatElapsed, commandForKey, presenterPopupFeatures };
 });
