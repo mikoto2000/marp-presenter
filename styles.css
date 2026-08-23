@@ -48,4 +48,4 @@ body.presenter #presenter-panel { display:flex; min-width:0; flex-direction:colu
 .highlighter-settings input[type=color] { width:100%; min-height:2rem; }
 .highlighter-settings select { grid-column:2 / -1; padding:.35rem; }
 .overview-controls { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
-body.presenter.overview-active #ink { pointer-events:none; }
+body.overview-active #ink { pointer-events:none; }

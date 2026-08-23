@@ -57,6 +57,7 @@
 
   function loadSource(source,{announce=false,id=''}={}){
     if(id&&id===presentationId)return false;
+    exitOverview();
     const imported=marp.load(source,slideContainer,importedStyles);
     if(isPresenter){marp.load(source,nextSurface.container,nextSurface.styles);nextSlides.refresh();}
     htmlSource=source;presentationId=id||globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`;slides.refresh();state.slideIndex=0;cancelLocal();model.reset();model.highlighterEnabled=false;elements.canvas.classList.remove('active');controller.goTo(0,false);elements.presenter.disabled=false;if(!isPresenter)document.body.classList.add('audience-loaded');layoutSlides();renderer.resize();updateStatus(`Loaded ${imported.metadata.slideCount} Marp slides`);
@@ -77,7 +78,7 @@
   function trusted(event){return event.source===peer&&originPolicy.accepts(event.origin);}
   window.addEventListener('message',event=>{if(!trusted(event)||!M.isMessage(event.data))return;M.applyMessage(event.data,{
     load:m=>{try{loadSource(m.htmlSource,{id:m.presentationId});}catch(error){updateStatus(`Load failed: ${error.message}`);}},
-    slide:i=>{if(slides.getSlideCount()){controller.goTo(i,false);updateStatus('Synchronized');renderer.render();}},
+    slide:i=>{if(slides.getSlideCount()){controller.goTo(i,false);updateStatus('Synchronized');renderer.render();}},overview:columns=>columns?showOverview(columns):exitOverview(),
     start:m=>{model.start(m.strokeId,m.widthRatio,m.point,m.generation,m.color);renderer.render();},points:m=>{model.addPoints(m.strokeId,m.points,m.generation);renderer.render();},end:m=>model.end(m.strokeId,m.generation),
     clear:m=>{cancelLocal();model.clear(m.generation);renderer.render();},
     state:m=>{model.replace(m.strokes,m.generation);if(slides.getSlideCount())controller.goTo(m.slideIndex,false);renderer.render();updateStatus('State synchronized');},ready:sendInitial
@@ -85,18 +86,19 @@
 
   function clear(){cancelLocal();model.clear();renderer.render();send({type:'clear',generation:model.generation});updateStatus('Ink cleared');}
   function setHighlighter(enabled){if(enabled)model.enable();else{endStroke();model.disable();}elements.canvas.classList.toggle('active',enabled);updateStatus('Mode changed');}
-  function exitOverview(){if(!overview.active)return;overview.exit();document.body.classList.remove('overview-active');slideContainer.classList.remove('overview');slideContainer.style.removeProperty('--overview-columns');elements.overviewExit.hidden=true;elements.overviewCycle.textContent='Slide overview: 2×2';controller.goTo(state.slideIndex,false);layoutSlides();renderer.resize();}
-  function cycleOverview(){const columns=overview.cycle();document.body.classList.add('overview-active');slideContainer.classList.add('overview');slideContainer.style.setProperty('--overview-columns',columns);for(const slide of slides.getSlides()){slide.style.removeProperty('width');slide.style.removeProperty('height');}slides.showAll();elements.overviewCycle.textContent=`Slide overview: ${columns}×${columns}`;elements.overviewExit.hidden=false;renderer.render();}
-  function previous(){exitOverview();controller.previous();}
-  function next(){exitOverview();controller.next();}
+  function showOverview(columns,{announce=false}={}){overview.columns=columns;document.body.classList.add('overview-active');slideContainer.classList.add('overview');slideContainer.style.setProperty('--overview-columns',columns);for(const slide of slides.getSlides()){slide.style.removeProperty('width');slide.style.removeProperty('height');}slides.showAll();elements.overviewCycle.textContent=`Slide overview: ${columns}×${columns}`;elements.overviewExit.hidden=false;renderer.render();if(announce)send({type:'overview-change',columns});}
+  function exitOverview({announce=false}={}){if(!overview.active)return;overview.exit();document.body.classList.remove('overview-active');slideContainer.classList.remove('overview');slideContainer.style.removeProperty('--overview-columns');elements.overviewExit.hidden=true;elements.overviewCycle.textContent='Slide overview: 2×2';controller.goTo(state.slideIndex,false);layoutSlides();renderer.resize();if(announce)send({type:'overview-change',columns:0});}
+  function cycleOverview(){showOverview(overview.cycle(),{announce:true});}
+  function previous(){exitOverview({announce:true});controller.previous();}
+  function next(){exitOverview({announce:true});controller.next();}
   function editable(target){return target.matches?.('input,textarea,select,[contenteditable="true"]');}
   window.addEventListener('keydown',event=>{if(editable(event.target))return;const command=M.commandForKey(event);if(!command)return;event.preventDefault();event.stopPropagation();({'previous':previous,'next':next,'open-presenter':openPresenter,'enable-highlighter':()=>setHighlighter(true),'disable-highlighter':()=>setHighlighter(false),clear})[command]();});
 
-  elements.previous.addEventListener('click',previous);elements.next.addEventListener('click',next);elements.overviewCycle.addEventListener('click',cycleOverview);elements.overviewExit.addEventListener('click',exitOverview);
+  elements.previous.addEventListener('click',previous);elements.next.addEventListener('click',next);elements.overviewCycle.addEventListener('click',cycleOverview);elements.overviewExit.addEventListener('click',()=>exitOverview({announce:true}));
   elements.highlighterWidth.addEventListener('input',()=>{highlighterStyle.widthRatio=Number(elements.highlighterWidth.value);elements.highlighterWidthValue.textContent=`${Number((highlighterStyle.widthRatio*100).toFixed(1))}%`;});
   elements.highlighterColor.addEventListener('input',()=>{highlighterStyle.color=elements.highlighterColor.value;elements.highlighterPreset.value='custom';});
   elements.highlighterPreset.addEventListener('change',()=>{if(elements.highlighterPreset.value==='custom')return;highlighterStyle.color=elements.highlighterPreset.value;elements.highlighterColor.value=highlighterStyle.color;});
-  slideContainer.addEventListener('click',event=>{if(!overview.active)return;const slide=event.composedPath().find(node=>node instanceof SVGElement&&slides.getSlides().includes(node));if(!slide)return;const index=slides.getSlides().indexOf(slide);controller.goTo(index);exitOverview();});
+  slideContainer.addEventListener('click',event=>{if(!overview.active)return;const slide=event.composedPath().find(node=>node instanceof SVGElement&&slides.getSlides().includes(node));if(!slide)return;const index=slides.getSlides().indexOf(slide);controller.goTo(index);exitOverview({announce:true});});
 
   function pointFor(event){const rect=slides.getCurrentSlideRect();return rect&&M.normalizePoint(event.clientX,event.clientY,rect);}
   function inside(event,rect){return rect&&event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;}
