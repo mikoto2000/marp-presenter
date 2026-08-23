@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PresentationState, PresentationController, commandForKey, presenterPopupFeatures } = require('../src/presentation.js');
+const { PresentationState, PresentationController, OverviewController, formatElapsed, commandForKey, presenterPopupFeatures } = require('../src/presentation.js');
 
 test('navigation clamps at the first and last slide', () => {
   const state = new PresentationState();
@@ -29,4 +29,19 @@ test('Ctrl+M maps to clear', () => {
 
 test('Presenter View requests a dedicated popup window', () => {
   assert.equal(presenterPopupFeatures({ availWidth:1920, availHeight:1080 }), 'popup=yes,width=1280,height=720,left=320,top=180');
+});
+
+test('formats presenter elapsed time as hours, minutes and seconds', () => {
+  assert.equal(formatElapsed(0), '00:00:00');
+  assert.equal(formatElapsed(3_661_000), '01:01:01');
+});
+
+test('overview cycles 2x2, 4x4, 5x5 and can return to presentation', () => {
+  const overview = new OverviewController();
+  assert.equal(overview.cycle(), 2);
+  assert.equal(overview.cycle(), 4);
+  assert.equal(overview.cycle(), 5);
+  assert.equal(overview.cycle(), 2);
+  overview.exit();
+  assert.equal(overview.active, false);
 });
