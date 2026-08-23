@@ -54,7 +54,7 @@ slideは`document.importNode(sourceSlide, true)`でcloneし、`slide-root`のope
 
 Audienceが`window.open()`を`popup=yes`、初期最大1280×720で呼び出し、その子Window参照を保持します。Presenterは`window.opener`を使用します。両側とも同じ`marp-presenter.html` runtimeを利用し、iframeは使用しません。
 
-Presenterの`presenter-ready`に対し、Audienceは`presentation-load`（presentation IDと元のMarp HTML source）、続いて`state-sync`（page index、strokes、generation）を送ります。Presenterはsourceを同じadapterで再解析し、自身のShadow DOMへDOM/CSSを再構築します。同じpresentation IDの重複loadは無視し、generation driftを防ぎます。
+Presenterの`presenter-ready`に対し、Audienceは`presentation-load`（presentation IDと元のMarp HTML source）、続いて`state-sync`（page index、strokes、generation）を送ります。Presenterはsourceを同じadapterで再解析し、現在・次スライド用の独立したShadow DOMへDOM/CSSを再構築します。同じpresentation IDの重複loadは無視し、generation driftを防ぎます。
 
 protocolは`slide-change`、`stroke-start`、`stroke-points`、`stroke-end`、`clear`、`state-sync`、`presentation-load`、`presenter-ready`を扱い、すべて`source: "marp-presentation-poc"`を持ちます。通常originでは明示originを使い、`location.protocol === "file:"`のときだけ送信先`"*"`を使用します。その場合も既知の`event.source`、`event.origin === "null"`、namespace、schemaを検証します。Presenterはsource受信まで`presenter-ready`を再送します。BroadcastChannelは使用しません。
 
@@ -72,13 +72,14 @@ pointはslide矩形基準の`0..1`へ正規化し、線幅もslide widthに対�
 npm test
 ```
 
-Node標準test runnerで、単一HTML build、File.text、Marp検証、DOM clone、script除外、slide/style cleanup、実Marp fixture構造、navigation境界、shortcut、座標往復、relative width、resize再投影、stroke lifecycle、Clear generation、message schema、remote dispatch、Presenter reconnectをテストします。
+Node標準test runnerで、単一HTML build、File.text、Marp検証、DOM clone、script除外、slide/style cleanup、実Marp fixture構造、navigation境界、overview、timer、shortcut、座標往復、relative width、色、resize再投影、stroke lifecycle、Clear generation、message schema、remote dispatch、Presenter reconnectをテストします。
 
 手動確認項目:
 
 - fixture選択後に`Loaded 3 Marp slides`と表示される
 - `←` / `→`で3枚を移動できる
 - Presenter popupと双方向同期
+- Presenterのtimer、next preview、controller、Highlighter設定、overview切替・復帰
 - 両Windowからの描画、Clear、close/reopen
 - `P`とボタンからのPresenter popup起動
 

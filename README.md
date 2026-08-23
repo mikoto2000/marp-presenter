@@ -51,12 +51,18 @@ Markdownからは通常どおり相対参照します。
 
 Highlighter modeはAudience / Presenterで独立しており同期しません。Inkと現在ページは同期されます。
 
+## Presenter View
+
+Presenter Viewには、経過時間、次のスライド、前後移動とページ番号、Highlighterの太さ・色設定を表示します。色はcolor pickerのほか、黄色、明るい緑、水色、オレンジから選択できます。選択した太さと色は、それ以降に描くinkへ適用され、Audienceにも同じ見た目で同期されます。
+
+**Slide overview**は押すたびに`2×2`、`4×4`、`5×5`へ切り替わります。一覧内のスライドを選ぶか、**Return to presentation**を押すと通常表示へ戻ります。
+
 ## 利用上の制約
 
 - 入力HTML内のscriptは実行しません。このためscript依存のMarp拡張は動作しません。
 - 相対assetは選択したMarp HTMLではなく、実行中の`marp-presenter.html`を基準に解決されます。
 - `data:` URIなどで埋め込まれたassetは利用できます。
 - annotationの永続化、Undo / Redo、exportはありません。
-- normal pen、eraser、色/線幅変更、speaker notes、next preview、timer、overviewはありません。
+- normal pen、eraser、speaker notesはありません。
 
 開発、ビルド、設計、テストの情報は[DEVELOPMENT.md](./DEVELOPMENT.md)を参照してください。
