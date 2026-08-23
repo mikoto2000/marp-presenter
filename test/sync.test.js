@@ -22,6 +22,17 @@ test('applies slide and stroke protocol messages', () => {
   assert.deepEqual(calls, [['slide',1], ['start','s'], ['points',1], ['end','s']]);
 });
 
+test('validates and applies synchronized overview layouts', () => {
+  const calls=[];
+  for(const columns of [2,4,5,0]){
+    const message={source:'marp-presentation-poc',type:'overview-change',columns};
+    assert.equal(isMessage(message),true);
+    applyMessage(message,{overview:value=>calls.push(value)});
+  }
+  assert.deepEqual(calls,[2,4,5,0]);
+  assert.equal(isMessage({source:'marp-presentation-poc',type:'overview-change',columns:3}),false);
+});
+
 test('rejects a stroke-start with an invalid highlighter color', () => {
   const base={source:'marp-presentation-poc',type:'stroke-start',strokeId:'s',widthRatio:.02,point:{x:0,y:0},generation:0};
   assert.equal(isMessage({...base,color:'#ff8800'}),true);
