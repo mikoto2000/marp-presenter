@@ -82,6 +82,14 @@ test('navigation uses hidden attributes that work on SVG elements', () => {
   assert.equal(adapter.getCurrentSlideElement(),second);
 });
 
+test('overview reveals every slide', () => {
+  const svg = () => ({ attributes:new Set(['hidden']), removeAttribute(name){this.attributes.delete(name);}, hasAttribute(name){return this.attributes.has(name);} });
+  const first=svg(),second=svg(),adapter=new EmbeddedSlideAdapter({children:[first,second]});
+  adapter.refresh();adapter.showAll();
+  assert.equal(first.hasAttribute('hidden'),false);
+  assert.equal(second.hasAttribute('hidden'),false);
+});
+
 test('fits a 16:9 SVG inside presenter bounds without zero auto size', () => {
   assert.deepEqual(fitSlideSize(1600,900,1280,720),{width:1600,height:900});
   assert.deepEqual(fitSlideSize(1000,1000,1280,720),{width:1000,height:562.5});

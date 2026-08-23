@@ -4,15 +4,22 @@
   const elements = {
     file:document.querySelector('#marp-file'), presenter:document.querySelector('#presenter'), status:document.querySelector('#status'),
     stage:document.querySelector('#stage'), slideRoot:document.querySelector('#slide-root'),
-    canvas:document.querySelector('#ink'), page:document.querySelector('#page'), mode:document.querySelector('#mode')
+    canvas:document.querySelector('#ink'), page:document.querySelector('#page'), mode:document.querySelector('#mode'),
+    nextSlideRoot:document.querySelector('#next-slide-root'),nextSlideEmpty:document.querySelector('#next-slide-empty'),
+    timer:document.querySelector('#presenter-timer'),previous:document.querySelector('#previous-slide'),next:document.querySelector('#next-slide'),presenterPage:document.querySelector('#presenter-page'),
+    highlighterWidth:document.querySelector('#highlighter-width'),highlighterWidthValue:document.querySelector('#highlighter-width-value'),highlighterColor:document.querySelector('#highlighter-color'),highlighterPreset:document.querySelector('#highlighter-preset'),
+    overviewCycle:document.querySelector('#overview-cycle'),overviewExit:document.querySelector('#overview-exit')
   };
   const isPresenter = new URLSearchParams(location.search).get('role') === 'presenter';
   if (isPresenter) document.body.classList.add('presenter');
-  const shadow=elements.slideRoot.attachShadow({mode:'open'});
-  const shellStyle=document.createElement('style');
-  shellStyle.textContent='.slides{position:absolute;inset:0}.slides>svg{position:absolute!important;inset:0;margin:auto;max-width:100%!important;max-height:100%!important;width:auto!important;height:auto!important}.slides>[hidden]{display:none!important}';
-  const importedStyles=document.createElement('div'),slideContainer=document.createElement('div');
-  importedStyles.hidden=true;slideContainer.className='slides marpit';shadow.append(shellStyle,importedStyles,slideContainer);
+  function createSlideSurface(host){
+    const shadow=host.attachShadow({mode:'open'}),shellStyle=document.createElement('style');
+    shellStyle.textContent='.slides{position:absolute;inset:0}.slides:not(.overview)>svg{position:absolute!important;inset:0;margin:auto;max-width:100%!important;max-height:100%!important;width:auto!important;height:auto!important}.slides>[hidden]{display:none!important}.slides.overview{display:grid;grid-template-columns:repeat(var(--overview-columns),minmax(0,1fr));grid-auto-rows:calc((100% - (var(--overview-columns) - 1)*.5rem)/var(--overview-columns));gap:.5rem;padding:.5rem;overflow:auto}.slides.overview>svg{position:relative!important;inset:auto!important;margin:auto;width:100%!important;height:100%!important;cursor:pointer}';
+    const styles=document.createElement('div'),container=document.createElement('div');
+    styles.hidden=true;container.className='slides marpit';shadow.append(shellStyle,styles,container);return {styles,container};
+  }
+  const mainSurface=createSlideSurface(elements.slideRoot),nextSurface=createSlideSurface(elements.nextSlideRoot);
+  const importedStyles=mainSurface.styles,slideContainer=mainSurface.container;
 
   class AnnotationRenderer {
     constructor(canvas,model,rectProvider){this.canvas=canvas;this.model=model;this.rectProvider=rectProvider;this.resize();}
@@ -20,28 +27,38 @@
     render(){const ctx=this.ctx,rect=this.rectProvider();if(!ctx)return;ctx.clearRect(0,0,this.canvas.clientWidth,this.canvas.clientHeight);if(!rect)return;const own=this.canvas.getBoundingClientRect(),local={left:rect.left-own.left,top:rect.top-own.top,width:rect.width,height:rect.height};ctx.save();ctx.beginPath();ctx.rect(local.left,local.top,local.width,local.height);ctx.clip();ctx.globalAlpha=M.HIGHLIGHTER_STYLE.alpha;ctx.lineCap='round';ctx.lineJoin='round';for(const stroke of this.model.strokes.values()){if(!stroke.points.length)continue;ctx.strokeStyle=stroke.color||M.HIGHLIGHTER_STYLE.color;const projected=M.projectStroke(stroke,local);ctx.lineWidth=projected.width;ctx.beginPath();const first=projected.points[0];ctx.moveTo(first.x,first.y);for(const q of projected.points.slice(1))ctx.lineTo(q.x,q.y);if(projected.points.length===1)ctx.lineTo(first.x+.01,first.y);ctx.stroke();}ctx.restore();}
   }
 
-  const state=new M.PresentationState(),model=new M.AnnotationModel(),slides=new M.EmbeddedSlideAdapter(slideContainer);
+  const state=new M.PresentationState(),model=new M.AnnotationModel(),slides=new M.EmbeddedSlideAdapter(slideContainer),nextSlides=new M.EmbeddedSlideAdapter(nextSurface.container);
+  const overview=new M.OverviewController(),highlighterStyle={...M.HIGHLIGHTER_STYLE};
   const marp=new M.MarpDocumentAdapter(new DOMParser(),document);
   let htmlSource='',presentationId='',peer=isPresenter?window.opener:null,activeId=null,pending=[],raf=0;
   const originPolicy=M.createOriginPolicy(location);
   const send=body=>{if(peer&&!peer.closed)peer.postMessage(M.envelope(body),originPolicy.targetOrigin);};
-  const updateStatus=message=>{elements.status.textContent=message;elements.page.textContent=slides.getSlideCount()?`${state.slideIndex+1} / ${slides.getSlideCount()}`:'0 / 0';elements.mode.textContent=`Highlighter ${model.highlighterEnabled?'ON':'OFF'}`;};
+  const updateStatus=message=>{elements.status.textContent=message;elements.page.textContent=slides.getSlideCount()?`${state.slideIndex+1} / ${slides.getSlideCount()}`:'0 / 0';elements.mode.textContent=`Highlighter ${model.highlighterEnabled?'ON':'OFF'}`;updatePresenterUi();};
   const controller=new M.PresentationController(state,slides,index=>{send({type:'slide-change',slideIndex:index});updateStatus('Slide changed');renderer.render();});
   const renderer=new AnnotationRenderer(elements.canvas,model,()=>slides.getCurrentSlideRect());
 
-  function layoutSlides(){
-    const bounds=slideContainer.getBoundingClientRect();
-    for(const slide of slides.getSlides()){
+  function layoutAdapter(adapter,container){
+    if(container.classList.contains('overview'))return;
+    const bounds=container.getBoundingClientRect();
+    for(const slide of adapter.getSlides()){
       const values=(slide.getAttribute('viewBox')||'0 0 1280 720').trim().split(/\s+/).map(Number);
       const size=M.fitSlideSize(bounds.width,bounds.height,values[2]||1280,values[3]||720);
       slide.style.setProperty('width',`${size.width}px`,'important');
       slide.style.setProperty('height',`${size.height}px`,'important');
     }
   }
+  function layoutSlides(){layoutAdapter(slides,slideContainer);if(isPresenter)layoutAdapter(nextSlides,nextSurface.container);}
+
+  function updatePresenterUi(){
+    if(!isPresenter)return;const count=slides.getSlideCount(),hasNext=state.slideIndex+1<count;
+    elements.presenterPage.textContent=count?`${state.slideIndex+1} / ${count}`:'0 / 0';elements.previous.disabled=!count||state.slideIndex===0;elements.next.disabled=!hasNext;
+    nextSlides.showSlide(hasNext?state.slideIndex+1:-1);elements.nextSlideEmpty.hidden=hasNext;layoutAdapter(nextSlides,nextSurface.container);
+  }
 
   function loadSource(source,{announce=false,id=''}={}){
     if(id&&id===presentationId)return false;
     const imported=marp.load(source,slideContainer,importedStyles);
+    if(isPresenter){marp.load(source,nextSurface.container,nextSurface.styles);nextSlides.refresh();}
     htmlSource=source;presentationId=id||globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`;slides.refresh();state.slideIndex=0;cancelLocal();model.reset();model.highlighterEnabled=false;elements.canvas.classList.remove('active');controller.goTo(0,false);elements.presenter.disabled=false;if(!isPresenter)document.body.classList.add('audience-loaded');layoutSlides();renderer.resize();updateStatus(`Loaded ${imported.metadata.slideCount} Marp slides`);
     if(announce){send({type:'presentation-load',presentationId,htmlSource});sendState();}
     return true;
@@ -55,6 +72,8 @@
   let readyTimer=0;
   if(isPresenter){elements.status.textContent='Waiting for Audience…';send({type:'presenter-ready'});readyTimer=setInterval(()=>{if(htmlSource){clearInterval(readyTimer);readyTimer=0;}else send({type:'presenter-ready'});},500);}
 
+  if(isPresenter){const startedAt=Date.now();const tick=()=>{elements.timer.textContent=M.formatElapsed(Date.now()-startedAt);};tick();setInterval(tick,250);}
+
   function trusted(event){return event.source===peer&&originPolicy.accepts(event.origin);}
   window.addEventListener('message',event=>{if(!trusted(event)||!M.isMessage(event.data))return;M.applyMessage(event.data,{
     load:m=>{try{loadSource(m.htmlSource,{id:m.presentationId});}catch(error){updateStatus(`Load failed: ${error.message}`);}},
@@ -66,12 +85,22 @@
 
   function clear(){cancelLocal();model.clear();renderer.render();send({type:'clear',generation:model.generation});updateStatus('Ink cleared');}
   function setHighlighter(enabled){if(enabled)model.enable();else{endStroke();model.disable();}elements.canvas.classList.toggle('active',enabled);updateStatus('Mode changed');}
+  function exitOverview(){if(!overview.active)return;overview.exit();document.body.classList.remove('overview-active');slideContainer.classList.remove('overview');slideContainer.style.removeProperty('--overview-columns');elements.overviewExit.hidden=true;elements.overviewCycle.textContent='Slide overview: 2×2';controller.goTo(state.slideIndex,false);layoutSlides();renderer.resize();}
+  function cycleOverview(){const columns=overview.cycle();document.body.classList.add('overview-active');slideContainer.classList.add('overview');slideContainer.style.setProperty('--overview-columns',columns);for(const slide of slides.getSlides()){slide.style.removeProperty('width');slide.style.removeProperty('height');}slides.showAll();elements.overviewCycle.textContent=`Slide overview: ${columns}×${columns}`;elements.overviewExit.hidden=false;renderer.render();}
+  function previous(){exitOverview();controller.previous();}
+  function next(){exitOverview();controller.next();}
   function editable(target){return target.matches?.('input,textarea,select,[contenteditable="true"]');}
-  window.addEventListener('keydown',event=>{if(editable(event.target))return;const command=M.commandForKey(event);if(!command)return;event.preventDefault();event.stopPropagation();({'previous':()=>controller.previous(),'next':()=>controller.next(),'open-presenter':openPresenter,'enable-highlighter':()=>setHighlighter(true),'disable-highlighter':()=>setHighlighter(false),clear})[command]();});
+  window.addEventListener('keydown',event=>{if(editable(event.target))return;const command=M.commandForKey(event);if(!command)return;event.preventDefault();event.stopPropagation();({'previous':previous,'next':next,'open-presenter':openPresenter,'enable-highlighter':()=>setHighlighter(true),'disable-highlighter':()=>setHighlighter(false),clear})[command]();});
+
+  elements.previous.addEventListener('click',previous);elements.next.addEventListener('click',next);elements.overviewCycle.addEventListener('click',cycleOverview);elements.overviewExit.addEventListener('click',exitOverview);
+  elements.highlighterWidth.addEventListener('input',()=>{highlighterStyle.widthRatio=Number(elements.highlighterWidth.value);elements.highlighterWidthValue.textContent=`${Number((highlighterStyle.widthRatio*100).toFixed(1))}%`;});
+  elements.highlighterColor.addEventListener('input',()=>{highlighterStyle.color=elements.highlighterColor.value;elements.highlighterPreset.value='custom';});
+  elements.highlighterPreset.addEventListener('change',()=>{if(elements.highlighterPreset.value==='custom')return;highlighterStyle.color=elements.highlighterPreset.value;elements.highlighterColor.value=highlighterStyle.color;});
+  slideContainer.addEventListener('click',event=>{if(!overview.active)return;const slide=event.composedPath().find(node=>node instanceof SVGElement&&slides.getSlides().includes(node));if(!slide)return;const index=slides.getSlides().indexOf(slide);controller.goTo(index);exitOverview();});
 
   function pointFor(event){const rect=slides.getCurrentSlideRect();return rect&&M.normalizePoint(event.clientX,event.clientY,rect);}
   function inside(event,rect){return rect&&event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;}
-  elements.canvas.addEventListener('pointerdown',event=>{const rect=slides.getCurrentSlideRect();if(!model.highlighterEnabled||!inside(event,rect))return;activeId=model.createId();const point=pointFor(event),style=M.HIGHLIGHTER_STYLE;model.start(activeId,style.widthRatio,point,model.generation,style.color);elements.canvas.setPointerCapture(event.pointerId);send({type:'stroke-start',strokeId:activeId,widthRatio:style.widthRatio,color:style.color,point,generation:model.generation});renderer.render();});
+  elements.canvas.addEventListener('pointerdown',event=>{const rect=slides.getCurrentSlideRect();if(overview.active||!model.highlighterEnabled||!inside(event,rect))return;activeId=model.createId();const point=pointFor(event),style=highlighterStyle;model.start(activeId,style.widthRatio,point,model.generation,style.color);elements.canvas.setPointerCapture(event.pointerId);send({type:'stroke-start',strokeId:activeId,widthRatio:style.widthRatio,color:style.color,point,generation:model.generation});renderer.render();});
   elements.canvas.addEventListener('pointermove',event=>{if(!activeId)return;const point=pointFor(event);pending.push(point);model.addPoints(activeId,[point],model.generation);renderer.render();if(!raf)raf=requestAnimationFrame(()=>{const points=pending.splice(0);raf=0;if(activeId&&points.length)send({type:'stroke-points',strokeId:activeId,points,generation:model.generation});});});
   function flushPending(){if(raf){cancelAnimationFrame(raf);raf=0;}const points=pending.splice(0);if(activeId&&points.length)send({type:'stroke-points',strokeId:activeId,points,generation:model.generation});}
   function endStroke(){if(!activeId)return;flushPending();model.end(activeId,model.generation);send({type:'stroke-end',strokeId:activeId,generation:model.generation});activeId=null;}
