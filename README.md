@@ -55,7 +55,7 @@ Highlighter modeはAudience / Presenterで独立しており同期しません�
 
 Presenter Viewには、経過時間、次のスライド、前後移動とページ番号、Highlighterの太さ・色設定を表示します。色はcolor pickerのほか、黄色、明るい緑、水色、オレンジから選択できます。選択した太さと色は、それ以降に描くinkへ適用され、Audienceにも同じ見た目で同期されます。
 
-**Slide overview**は押すたびに`2×2`、`4×4`、`5×5`へ切り替わります。一覧内のスライドを選ぶか、**Return to presentation**を押すと通常表示へ戻ります。
+**Slide overview**は押すたびに`2×2`、`4×4`、`5×5`へ切り替わり、Audience Viewも同じ一覧表示になります。一覧内のスライドを選ぶか、**Return to presentation**を押すと両方のViewが通常表示へ戻ります。
 
 ## 利用上の制約
 

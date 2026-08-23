@@ -56,7 +56,7 @@ Audienceが`window.open()`を`popup=yes`、初期最大1280×720で呼び出し�
 
 Presenterの`presenter-ready`に対し、Audienceは`presentation-load`（presentation IDと元のMarp HTML source）、続いて`state-sync`（page index、strokes、generation）を送ります。Presenterはsourceを同じadapterで再解析し、現在・次スライド用の独立したShadow DOMへDOM/CSSを再構築します。同じpresentation IDの重複loadは無視し、generation driftを防ぎます。
 
-protocolは`slide-change`、`stroke-start`、`stroke-points`、`stroke-end`、`clear`、`state-sync`、`presentation-load`、`presenter-ready`を扱い、すべて`source: "marp-presentation-poc"`を持ちます。通常originでは明示originを使い、`location.protocol === "file:"`のときだけ送信先`"*"`を使用します。その場合も既知の`event.source`、`event.origin === "null"`、namespace、schemaを検証します。Presenterはsource受信まで`presenter-ready`を再送します。BroadcastChannelは使用しません。
+protocolは`slide-change`、`overview-change`、`stroke-start`、`stroke-points`、`stroke-end`、`clear`、`state-sync`、`presentation-load`、`presenter-ready`を扱い、すべて`source: "marp-presentation-poc"`を持ちます。`overview-change`は一覧の列数（`2`、`4`、`5`、通常表示へ戻る`0`）を同期します。通常originでは明示originを使い、`location.protocol === "file:"`のときだけ送信先`"*"`を使用します。その場合も既知の`event.source`、`event.origin === "null"`、namespace、schemaを検証します。Presenterはsource受信まで`presenter-ready`を再送します。BroadcastChannelは使用しません。
 
 ## Highlighter internals
 
