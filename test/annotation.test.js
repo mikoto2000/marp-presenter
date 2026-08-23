@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizePoint, denormalizePoint, projectStroke, AnnotationModel } = require('../src/annotation.js');
+const { HIGHLIGHTER_PRESETS, normalizePoint, denormalizePoint, projectStroke, AnnotationModel } = require('../src/annotation.js');
 
 const rect = { left: 100, top: 50, width: 400, height: 200 };
 
@@ -43,6 +43,14 @@ test('new presentation resets strokes and generation', () => {
   model.reset();
   assert.equal(model.strokes.size, 0);
   assert.equal(model.generation, 0);
+});
+
+test('stroke captures selected color and relative width', () => {
+  const model = new AnnotationModel();
+  model.start('styled', .04, {x:.1,y:.2}, 0, '#7dd3fc');
+  assert.equal(model.strokes.get('styled').color, '#7dd3fc');
+  assert.equal(model.strokes.get('styled').widthRatio, .04);
+  assert.deepEqual(HIGHLIGHTER_PRESETS.map(item=>item.name), ['Yellow','Light green','Light blue','Orange']);
 });
 
 test('stroke ids are unique', () => {
