@@ -44,6 +44,10 @@ body.presenter #presenter-panel { display:flex; min-width:0; flex-direction:colu
 #presenter-page { min-width:4.5rem; text-align:center; font-variant-numeric:tabular-nums; }
 .drawing-settings, .tool-settings { display:grid; gap:.65rem; }
 .drawing-settings h2 { margin-bottom:0; }
+.tool-settings { padding:.65rem; border:1px solid #414858; border-radius:.3rem; }
+.tool-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.tool-heading h3 { margin:0; font-size:.9rem; }
+.tool-heading button[aria-pressed="true"] { border-color:#86efac; background:#315c43; color:#fff; }
 .drawing-settings label { display:grid; grid-template-columns:4rem 1fr auto; align-items:center; gap:.5rem; font-size:.85rem; }
 .drawing-settings input[type=color] { width:100%; min-height:2rem; }
 .drawing-settings select { grid-column:2 / -1; padding:.35rem; }

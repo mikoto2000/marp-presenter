@@ -7,7 +7,7 @@
     canvas:document.querySelector('#ink'), page:document.querySelector('#page'), mode:document.querySelector('#mode'),
     nextSlideRoot:document.querySelector('#next-slide-root'),nextSlideEmpty:document.querySelector('#next-slide-empty'),
     timer:document.querySelector('#presenter-timer'),previous:document.querySelector('#previous-slide'),next:document.querySelector('#next-slide'),presenterPage:document.querySelector('#presenter-page'),
-    inkTool:document.querySelector('#ink-tool'),highlighterSettings:document.querySelector('#highlighter-settings'),penSettings:document.querySelector('#pen-settings'),
+    enableHighlighter:document.querySelector('#enable-highlighter'),enablePen:document.querySelector('#enable-pen'),
     highlighterWidth:document.querySelector('#highlighter-width'),highlighterWidthValue:document.querySelector('#highlighter-width-value'),highlighterColor:document.querySelector('#highlighter-color'),highlighterPreset:document.querySelector('#highlighter-preset'),
     penWidth:document.querySelector('#pen-width'),penWidthValue:document.querySelector('#pen-width-value'),penColor:document.querySelector('#pen-color'),
     overviewCycle:document.querySelector('#overview-cycle'),overviewExit:document.querySelector('#overview-exit')
@@ -87,7 +87,7 @@
   });});
 
   function clear(){cancelLocal();model.clear();renderer.render();send({type:'clear',generation:model.generation});updateStatus('Ink cleared');}
-  function setDrawingTool(tool){endStroke();if(tool)model.enable(tool);else model.disable();elements.canvas.classList.toggle('active',Boolean(tool));elements.inkTool.value=tool||'';elements.highlighterSettings.hidden=tool!=='highlighter';elements.penSettings.hidden=tool!=='pen';updateStatus('Mode changed');}
+  function setDrawingTool(tool){endStroke();if(tool)model.enable(tool);else model.disable();elements.canvas.classList.toggle('active',Boolean(tool));elements.enableHighlighter.setAttribute('aria-pressed',String(tool==='highlighter'));elements.enablePen.setAttribute('aria-pressed',String(tool==='pen'));updateStatus('Mode changed');}
   function showOverview(columns,{announce=false}={}){overview.columns=columns;document.body.classList.add('overview-active');slideContainer.classList.add('overview');slideContainer.style.setProperty('--overview-columns',columns);for(const slide of slides.getSlides()){slide.style.removeProperty('width');slide.style.removeProperty('height');}slides.showAll();elements.overviewCycle.textContent=`Slide overview: ${columns}×${columns}`;elements.overviewExit.hidden=false;renderer.render();if(announce)send({type:'overview-change',columns});}
   function exitOverview({announce=false}={}){if(!overview.active)return;overview.exit();document.body.classList.remove('overview-active');slideContainer.classList.remove('overview');slideContainer.style.removeProperty('--overview-columns');elements.overviewExit.hidden=true;elements.overviewCycle.textContent='Slide overview: 2×2';controller.goTo(state.slideIndex,false);layoutSlides();renderer.resize();if(announce)send({type:'overview-change',columns:0});}
   function cycleOverview(){showOverview(overview.cycle(),{announce:true});}
@@ -97,7 +97,7 @@
   window.addEventListener('keydown',event=>{if(editable(event.target))return;const command=M.commandForKey(event);if(!command)return;event.preventDefault();event.stopPropagation();({'previous':previous,'next':next,'open-presenter':openPresenter,'enable-highlighter':()=>setDrawingTool('highlighter'),'enable-pen':()=>setDrawingTool('pen'),'disable-highlighter':()=>setDrawingTool(null),clear})[command]();});
 
   elements.previous.addEventListener('click',previous);elements.next.addEventListener('click',next);elements.overviewCycle.addEventListener('click',cycleOverview);elements.overviewExit.addEventListener('click',()=>exitOverview({announce:true}));
-  elements.inkTool.addEventListener('change',()=>setDrawingTool(elements.inkTool.value||null));
+  elements.enableHighlighter.addEventListener('click',()=>setDrawingTool('highlighter'));elements.enablePen.addEventListener('click',()=>setDrawingTool('pen'));
   elements.highlighterWidth.addEventListener('input',()=>{toolStyles.highlighter.widthRatio=Number(elements.highlighterWidth.value);elements.highlighterWidthValue.textContent=`${Number((toolStyles.highlighter.widthRatio*100).toFixed(1))}%`;});
   elements.highlighterColor.addEventListener('input',()=>{toolStyles.highlighter.color=elements.highlighterColor.value;elements.highlighterPreset.value='custom';});
   elements.highlighterPreset.addEventListener('change',()=>{if(elements.highlighterPreset.value==='custom')return;toolStyles.highlighter.color=elements.highlighterPreset.value;elements.highlighterColor.value=toolStyles.highlighter.color;});
