@@ -39,6 +39,7 @@
     if (event.ctrlKey && key === 'i') return 'enable-highlighter';
     if (event.ctrlKey && key === 'p') return 'enable-pen';
     if (event.ctrlKey && key === 'm') return 'clear';
+    if (!event.ctrlKey && key === 'e') return 'clear';
     if (!event.ctrlKey && event.key === 'Escape') return 'disable-highlighter';
     return null;
   }

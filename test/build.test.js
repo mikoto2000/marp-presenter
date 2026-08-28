@@ -16,6 +16,7 @@ test('builds a single self-contained presentation tool HTML', () => {
   assert.match(html, /Open Marp HTML/);
   assert.match(html, /id="shortcut-help"/);
   assert.match(html, /<kbd>Ctrl\+I<\/kbd>/);
+  assert.match(html, /<kbd>E<\/kbd> \/ <kbd>Ctrl\+M<\/kbd>/);
   assert.match(html, /<kbd>Esc<\/kbd>/);
   assert.match(html, /same directory/i);
   assert.match(html, /<code>marp --template bare slides\.md -o slides\.html<\/code>/);

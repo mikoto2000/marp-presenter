@@ -48,7 +48,7 @@ Markdownからは通常どおり相対参照します。
 | `Ctrl+I` | このWindowのHighlighterをON |
 | `Ctrl+P` | このWindowのPenをON |
 | `Esc` | このWindowの描画toolをOFF |
-| `Ctrl+M` | 全ink消去・相手Windowにも同期 |
+| `E` / `Ctrl+M` | 全ink消去・相手Windowにも同期 |
 
 描画toolの選択はAudience / Presenterで独立しており同期しません。描いたInkと現在ページは同期されます。
 
