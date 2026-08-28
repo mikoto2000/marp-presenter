@@ -46,14 +46,15 @@ Markdownからは通常どおり相対参照します。
 | `P` | Presenter Viewをpopupで開く |
 | `←` / `→` | 前 / 次のスライド |
 | `Ctrl+I` | このWindowのHighlighterをON |
-| `Esc` | このWindowのHighlighterをOFF |
+| `Ctrl+P` | このWindowのPenをON |
+| `Esc` | このWindowの描画toolをOFF |
 | `Ctrl+M` | 全ink消去・相手Windowにも同期 |
 
-Highlighter modeはAudience / Presenterで独立しており同期しません。Inkと現在ページは同期されます。
+描画toolの選択はAudience / Presenterで独立しており同期しません。描いたInkと現在ページは同期されます。
 
 ## Presenter View
 
-Presenter Viewには、経過時間、次のスライド、前後移動とページ番号、Highlighterの太さ・色設定を表示します。色はcolor pickerのほか、黄色、明るい緑、水色、オレンジから選択できます。選択した太さと色は、それ以降に描くinkへ適用され、Audienceにも同じ見た目で同期されます。
+Presenter Viewには、経過時間、次のスライド、前後移動とページ番号、描画toolの設定を表示します。Highlighterは太さ、color picker、黄色・明るい緑・水色・オレンジのpresetを、Penは太さとcolor pickerを設定できます。選択した種類、太さ、色は、それ以降に描くInkへ適用され、Audienceにも同じ見た目で同期されます。
 
 **Slide overview**は押すたびに`2×2`、`4×4`、`5×5`へ切り替わり、Audience Viewも同じ一覧表示になります。一覧内のスライドを選ぶか、**Return to presentation**を押すと両方のViewが通常表示へ戻ります。
 
@@ -63,6 +64,6 @@ Presenter Viewには、経過時間、次のスライド、前後移動とペー
 - 相対assetは選択したMarp HTMLではなく、実行中の`marp-presenter.html`を基準に解決されます。
 - `data:` URIなどで埋め込まれたassetは利用できます。
 - annotationの永続化、Undo / Redo、exportはありません。
-- normal pen、eraser、speaker notesはありません。
+- eraser、speaker notesはありません。
 
 開発、ビルド、設計、テストの情報は[DEVELOPMENT.md](./DEVELOPMENT.md)を参照してください。

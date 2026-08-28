@@ -58,13 +58,13 @@ Presenterの`presenter-ready`に対し、Audienceは`presentation-load`（presen
 
 protocolは`slide-change`、`overview-change`、`stroke-start`、`stroke-points`、`stroke-end`、`clear`、`state-sync`、`presentation-load`、`presenter-ready`を扱い、すべて`source: "marp-presentation-poc"`を持ちます。`overview-change`は一覧の列数（`2`、`4`、`5`、通常表示へ戻る`0`）を同期します。通常originでは明示originを使い、`location.protocol === "file:"`のときだけ送信先`"*"`を使用します。その場合も既知の`event.source`、`event.origin === "null"`、namespace、schemaを検証します。Presenterはsource受信まで`presenter-ready`を再送します。BroadcastChannelは使用しません。
 
-## Highlighter internals
+## Drawing tool internals
 
 Pointer EventsとPointer Captureを使用します。描画開始は`currentSlideElement.getBoundingClientRect()`内に限定し、開始後にpointerが外へ出てもstrokeを継続します。canvas描画はslide矩形でclipします。
 
 pointはslide矩形基準の`0..1`へ正規化し、線幅もslide widthに対するratioで保持します。表示サイズが異なっても同じ位置へ再投影されます。canvas bitmapは状態にせず、resize、fullscreen、page変更時にstroke modelから全面再描画します。
 
-描画中のpointは`requestAnimationFrame`ごとにまとめて送ります。stroke IDは`crypto.randomUUID()`を優先します。Clearは単調増加generationを持ち、古いpending pointを拒否します。Inkはpresentation全体で共有し、page変更では消去しません。
+各strokeは`tool`（`highlighter`または`pen`）、色、相対線幅を保持します。Highlighterは半透明、Penは不透明で描画します。描画中のpointは`requestAnimationFrame`ごとにまとめて送ります。stroke IDは`crypto.randomUUID()`を優先します。Clearは単調増加generationを持ち、古いpending pointを拒否します。Inkはpresentation全体で共有し、page変更では消去しません。
 
 ## テスト
 
