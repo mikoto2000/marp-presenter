@@ -7,7 +7,9 @@
     canvas:document.querySelector('#ink'), page:document.querySelector('#page'), mode:document.querySelector('#mode'),
     nextSlideRoot:document.querySelector('#next-slide-root'),nextSlideEmpty:document.querySelector('#next-slide-empty'),
     timer:document.querySelector('#presenter-timer'),previous:document.querySelector('#previous-slide'),next:document.querySelector('#next-slide'),presenterPage:document.querySelector('#presenter-page'),
+    inkTool:document.querySelector('#ink-tool'),highlighterSettings:document.querySelector('#highlighter-settings'),penSettings:document.querySelector('#pen-settings'),
     highlighterWidth:document.querySelector('#highlighter-width'),highlighterWidthValue:document.querySelector('#highlighter-width-value'),highlighterColor:document.querySelector('#highlighter-color'),highlighterPreset:document.querySelector('#highlighter-preset'),
+    penWidth:document.querySelector('#pen-width'),penWidthValue:document.querySelector('#pen-width-value'),penColor:document.querySelector('#pen-color'),
     overviewCycle:document.querySelector('#overview-cycle'),overviewExit:document.querySelector('#overview-exit')
   };
   const isPresenter = new URLSearchParams(location.search).get('role') === 'presenter';
@@ -24,16 +26,16 @@
   class AnnotationRenderer {
     constructor(canvas,model,rectProvider){this.canvas=canvas;this.model=model;this.rectProvider=rectProvider;this.resize();}
     resize(){const dpr=devicePixelRatio||1,r=this.canvas.getBoundingClientRect();this.canvas.width=Math.round(r.width*dpr);this.canvas.height=Math.round(r.height*dpr);this.ctx=this.canvas.getContext('2d');this.ctx.setTransform(dpr,0,0,dpr,0,0);this.render();}
-    render(){const ctx=this.ctx,rect=this.rectProvider();if(!ctx)return;ctx.clearRect(0,0,this.canvas.clientWidth,this.canvas.clientHeight);if(!rect)return;const own=this.canvas.getBoundingClientRect(),local={left:rect.left-own.left,top:rect.top-own.top,width:rect.width,height:rect.height};ctx.save();ctx.beginPath();ctx.rect(local.left,local.top,local.width,local.height);ctx.clip();ctx.globalAlpha=M.HIGHLIGHTER_STYLE.alpha;ctx.lineCap='round';ctx.lineJoin='round';for(const stroke of this.model.strokes.values()){if(!stroke.points.length)continue;ctx.strokeStyle=stroke.color||M.HIGHLIGHTER_STYLE.color;const projected=M.projectStroke(stroke,local);ctx.lineWidth=projected.width;ctx.beginPath();const first=projected.points[0];ctx.moveTo(first.x,first.y);for(const q of projected.points.slice(1))ctx.lineTo(q.x,q.y);if(projected.points.length===1)ctx.lineTo(first.x+.01,first.y);ctx.stroke();}ctx.restore();}
+    render(){const ctx=this.ctx,rect=this.rectProvider();if(!ctx)return;ctx.clearRect(0,0,this.canvas.clientWidth,this.canvas.clientHeight);if(!rect)return;const own=this.canvas.getBoundingClientRect(),local={left:rect.left-own.left,top:rect.top-own.top,width:rect.width,height:rect.height};ctx.save();ctx.beginPath();ctx.rect(local.left,local.top,local.width,local.height);ctx.clip();ctx.lineCap='round';ctx.lineJoin='round';for(const stroke of this.model.strokes.values()){if(!stroke.points.length)continue;const style=stroke.tool==='pen'?M.PEN_STYLE:M.HIGHLIGHTER_STYLE;ctx.globalAlpha=style.alpha;ctx.strokeStyle=stroke.color||style.color;const projected=M.projectStroke(stroke,local);ctx.lineWidth=projected.width;ctx.beginPath();const first=projected.points[0];ctx.moveTo(first.x,first.y);for(const q of projected.points.slice(1))ctx.lineTo(q.x,q.y);if(projected.points.length===1)ctx.lineTo(first.x+.01,first.y);ctx.stroke();}ctx.restore();}
   }
 
   const state=new M.PresentationState(),model=new M.AnnotationModel(),slides=new M.EmbeddedSlideAdapter(slideContainer),nextSlides=new M.EmbeddedSlideAdapter(nextSurface.container);
-  const overview=new M.OverviewController(),highlighterStyle={...M.HIGHLIGHTER_STYLE};
+  const overview=new M.OverviewController(),toolStyles={highlighter:{...M.HIGHLIGHTER_STYLE},pen:{...M.PEN_STYLE}};
   const marp=new M.MarpDocumentAdapter(new DOMParser(),document);
   let htmlSource='',presentationId='',peer=isPresenter?window.opener:null,activeId=null,pending=[],raf=0;
   const originPolicy=M.createOriginPolicy(location);
   const send=body=>{if(peer&&!peer.closed)peer.postMessage(M.envelope(body),originPolicy.targetOrigin);};
-  const updateStatus=message=>{elements.status.textContent=message;elements.page.textContent=slides.getSlideCount()?`${state.slideIndex+1} / ${slides.getSlideCount()}`:'0 / 0';elements.mode.textContent=`Highlighter ${model.highlighterEnabled?'ON':'OFF'}`;updatePresenterUi();};
+  const updateStatus=message=>{elements.status.textContent=message;elements.page.textContent=slides.getSlideCount()?`${state.slideIndex+1} / ${slides.getSlideCount()}`:'0 / 0';elements.mode.textContent=model.activeTool?`${model.activeTool==='pen'?'Pen':'Highlighter'} ON`:'Drawing tool OFF';updatePresenterUi();};
   const controller=new M.PresentationController(state,slides,index=>{send({type:'slide-change',slideIndex:index});updateStatus('Slide changed');renderer.render();});
   const renderer=new AnnotationRenderer(elements.canvas,model,()=>slides.getCurrentSlideRect());
 
@@ -60,7 +62,7 @@
     exitOverview();
     const imported=marp.load(source,slideContainer,importedStyles);
     if(isPresenter){marp.load(source,nextSurface.container,nextSurface.styles);nextSlides.refresh();}
-    htmlSource=source;presentationId=id||globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`;slides.refresh();state.slideIndex=0;cancelLocal();model.reset();model.highlighterEnabled=false;elements.canvas.classList.remove('active');controller.goTo(0,false);elements.presenter.disabled=false;if(!isPresenter)document.body.classList.add('audience-loaded');layoutSlides();renderer.resize();updateStatus(`Loaded ${imported.metadata.slideCount} Marp slides`);
+    htmlSource=source;presentationId=id||globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`;slides.refresh();state.slideIndex=0;cancelLocal();model.reset();setDrawingTool(null);controller.goTo(0,false);elements.presenter.disabled=false;if(!isPresenter)document.body.classList.add('audience-loaded');layoutSlides();renderer.resize();updateStatus(`Loaded ${imported.metadata.slideCount} Marp slides`);
     if(announce){send({type:'presentation-load',presentationId,htmlSource});sendState();}
     return true;
   }
@@ -79,30 +81,33 @@
   window.addEventListener('message',event=>{if(!trusted(event)||!M.isMessage(event.data))return;M.applyMessage(event.data,{
     load:m=>{try{loadSource(m.htmlSource,{id:m.presentationId});}catch(error){updateStatus(`Load failed: ${error.message}`);}},
     slide:i=>{if(slides.getSlideCount()){controller.goTo(i,false);updateStatus('Synchronized');renderer.render();}},overview:columns=>columns?showOverview(columns):exitOverview(),
-    start:m=>{model.start(m.strokeId,m.widthRatio,m.point,m.generation,m.color);renderer.render();},points:m=>{model.addPoints(m.strokeId,m.points,m.generation);renderer.render();},end:m=>model.end(m.strokeId,m.generation),
+    start:m=>{model.start(m.strokeId,m.widthRatio,m.point,m.generation,m.color,m.tool);renderer.render();},points:m=>{model.addPoints(m.strokeId,m.points,m.generation);renderer.render();},end:m=>model.end(m.strokeId,m.generation),
     clear:m=>{cancelLocal();model.clear(m.generation);renderer.render();},
     state:m=>{model.replace(m.strokes,m.generation);if(slides.getSlideCount())controller.goTo(m.slideIndex,false);renderer.render();updateStatus('State synchronized');},ready:sendInitial
   });});
 
   function clear(){cancelLocal();model.clear();renderer.render();send({type:'clear',generation:model.generation});updateStatus('Ink cleared');}
-  function setHighlighter(enabled){if(enabled)model.enable();else{endStroke();model.disable();}elements.canvas.classList.toggle('active',enabled);updateStatus('Mode changed');}
+  function setDrawingTool(tool){endStroke();if(tool)model.enable(tool);else model.disable();elements.canvas.classList.toggle('active',Boolean(tool));elements.inkTool.value=tool||'';elements.highlighterSettings.hidden=tool!=='highlighter';elements.penSettings.hidden=tool!=='pen';updateStatus('Mode changed');}
   function showOverview(columns,{announce=false}={}){overview.columns=columns;document.body.classList.add('overview-active');slideContainer.classList.add('overview');slideContainer.style.setProperty('--overview-columns',columns);for(const slide of slides.getSlides()){slide.style.removeProperty('width');slide.style.removeProperty('height');}slides.showAll();elements.overviewCycle.textContent=`Slide overview: ${columns}×${columns}`;elements.overviewExit.hidden=false;renderer.render();if(announce)send({type:'overview-change',columns});}
   function exitOverview({announce=false}={}){if(!overview.active)return;overview.exit();document.body.classList.remove('overview-active');slideContainer.classList.remove('overview');slideContainer.style.removeProperty('--overview-columns');elements.overviewExit.hidden=true;elements.overviewCycle.textContent='Slide overview: 2×2';controller.goTo(state.slideIndex,false);layoutSlides();renderer.resize();if(announce)send({type:'overview-change',columns:0});}
   function cycleOverview(){showOverview(overview.cycle(),{announce:true});}
   function previous(){exitOverview({announce:true});controller.previous();}
   function next(){exitOverview({announce:true});controller.next();}
   function editable(target){return target.matches?.('input,textarea,select,[contenteditable="true"]');}
-  window.addEventListener('keydown',event=>{if(editable(event.target))return;const command=M.commandForKey(event);if(!command)return;event.preventDefault();event.stopPropagation();({'previous':previous,'next':next,'open-presenter':openPresenter,'enable-highlighter':()=>setHighlighter(true),'disable-highlighter':()=>setHighlighter(false),clear})[command]();});
+  window.addEventListener('keydown',event=>{if(editable(event.target))return;const command=M.commandForKey(event);if(!command)return;event.preventDefault();event.stopPropagation();({'previous':previous,'next':next,'open-presenter':openPresenter,'enable-highlighter':()=>setDrawingTool('highlighter'),'enable-pen':()=>setDrawingTool('pen'),'disable-highlighter':()=>setDrawingTool(null),clear})[command]();});
 
   elements.previous.addEventListener('click',previous);elements.next.addEventListener('click',next);elements.overviewCycle.addEventListener('click',cycleOverview);elements.overviewExit.addEventListener('click',()=>exitOverview({announce:true}));
-  elements.highlighterWidth.addEventListener('input',()=>{highlighterStyle.widthRatio=Number(elements.highlighterWidth.value);elements.highlighterWidthValue.textContent=`${Number((highlighterStyle.widthRatio*100).toFixed(1))}%`;});
-  elements.highlighterColor.addEventListener('input',()=>{highlighterStyle.color=elements.highlighterColor.value;elements.highlighterPreset.value='custom';});
-  elements.highlighterPreset.addEventListener('change',()=>{if(elements.highlighterPreset.value==='custom')return;highlighterStyle.color=elements.highlighterPreset.value;elements.highlighterColor.value=highlighterStyle.color;});
+  elements.inkTool.addEventListener('change',()=>setDrawingTool(elements.inkTool.value||null));
+  elements.highlighterWidth.addEventListener('input',()=>{toolStyles.highlighter.widthRatio=Number(elements.highlighterWidth.value);elements.highlighterWidthValue.textContent=`${Number((toolStyles.highlighter.widthRatio*100).toFixed(1))}%`;});
+  elements.highlighterColor.addEventListener('input',()=>{toolStyles.highlighter.color=elements.highlighterColor.value;elements.highlighterPreset.value='custom';});
+  elements.highlighterPreset.addEventListener('change',()=>{if(elements.highlighterPreset.value==='custom')return;toolStyles.highlighter.color=elements.highlighterPreset.value;elements.highlighterColor.value=toolStyles.highlighter.color;});
+  elements.penWidth.addEventListener('input',()=>{toolStyles.pen.widthRatio=Number(elements.penWidth.value);elements.penWidthValue.textContent=`${Number((toolStyles.pen.widthRatio*100).toFixed(1))}%`;});
+  elements.penColor.addEventListener('input',()=>{toolStyles.pen.color=elements.penColor.value;});
   slideContainer.addEventListener('click',event=>{if(!overview.active)return;const slide=event.composedPath().find(node=>node instanceof SVGElement&&slides.getSlides().includes(node));if(!slide)return;const index=slides.getSlides().indexOf(slide);controller.goTo(index);exitOverview({announce:true});});
 
   function pointFor(event){const rect=slides.getCurrentSlideRect();return rect&&M.normalizePoint(event.clientX,event.clientY,rect);}
   function inside(event,rect){return rect&&event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;}
-  elements.canvas.addEventListener('pointerdown',event=>{const rect=slides.getCurrentSlideRect();if(overview.active||!model.highlighterEnabled||!inside(event,rect))return;activeId=model.createId();const point=pointFor(event),style=highlighterStyle;model.start(activeId,style.widthRatio,point,model.generation,style.color);elements.canvas.setPointerCapture(event.pointerId);send({type:'stroke-start',strokeId:activeId,widthRatio:style.widthRatio,color:style.color,point,generation:model.generation});renderer.render();});
+  elements.canvas.addEventListener('pointerdown',event=>{const rect=slides.getCurrentSlideRect(),tool=model.activeTool;if(overview.active||!tool||!inside(event,rect))return;activeId=model.createId();const point=pointFor(event),style=toolStyles[tool];model.start(activeId,style.widthRatio,point,model.generation,style.color,tool);elements.canvas.setPointerCapture(event.pointerId);send({type:'stroke-start',strokeId:activeId,widthRatio:style.widthRatio,color:style.color,tool,point,generation:model.generation});renderer.render();});
   elements.canvas.addEventListener('pointermove',event=>{if(!activeId)return;const point=pointFor(event);pending.push(point);model.addPoints(activeId,[point],model.generation);renderer.render();if(!raf)raf=requestAnimationFrame(()=>{const points=pending.splice(0);raf=0;if(activeId&&points.length)send({type:'stroke-points',strokeId:activeId,points,generation:model.generation});});});
   function flushPending(){if(raf){cancelAnimationFrame(raf);raf=0;}const points=pending.splice(0);if(activeId&&points.length)send({type:'stroke-points',strokeId:activeId,points,generation:model.generation});}
   function endStroke(){if(!activeId)return;flushPending();model.end(activeId,model.generation);send({type:'stroke-end',strokeId:activeId,generation:model.generation});activeId=null;}

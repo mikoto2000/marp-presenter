@@ -14,7 +14,8 @@
         <div><dt><kbd>P</kbd></dt><dd>Open Presenter View</dd></div>
         <div><dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd>Previous / next slide</dd></div>
         <div><dt><kbd>Ctrl+I</kbd></dt><dd>Highlighter ON</dd></div>
-        <div><dt><kbd>Esc</kbd></dt><dd>Highlighter OFF</dd></div>
+        <div><dt><kbd>Ctrl+P</kbd></dt><dd>Pen ON</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Drawing tool OFF</dd></div>
         <div><dt><kbd>Ctrl+M</kbd></dt><dd>Clear all ink</dd></div>
       </dl>
       <div class="build-help"><span>Build Marp bare HTML</span><code>marp --template bare slides.md -o slides.html</code></div>
@@ -33,11 +34,18 @@
         <output id="presenter-page">0 / 0</output>
         <button id="next-slide" type="button">Next →</button>
       </section>
-      <section class="panel-section highlighter-settings">
-        <h2>Highlighter</h2>
-        <label>Width <input id="highlighter-width" type="range" min="0.005" max="0.06" step="0.005" value="0.025"><output id="highlighter-width-value">2.5%</output></label>
-        <label>Color <input id="highlighter-color" type="color" value="#ffeb3b"></label>
-        <label>Preset <select id="highlighter-preset"><option value="#ffeb3b">Yellow</option><option value="#86efac">Light green</option><option value="#7dd3fc">Light blue</option><option value="#fb923c">Orange</option><option value="custom" hidden>Custom</option></select></label>
+      <section class="panel-section drawing-settings">
+        <h2>Drawing tool</h2>
+        <label>Tool <select id="ink-tool"><option value="">Off</option><option value="highlighter">Highlighter</option><option value="pen">Pen</option></select></label>
+        <div id="highlighter-settings" class="tool-settings" hidden>
+          <label>Width <input id="highlighter-width" type="range" min="0.005" max="0.06" step="0.005" value="0.025"><output id="highlighter-width-value">2.5%</output></label>
+          <label>Color <input id="highlighter-color" type="color" value="#ffeb3b"></label>
+          <label>Preset <select id="highlighter-preset"><option value="#ffeb3b">Yellow</option><option value="#86efac">Light green</option><option value="#7dd3fc">Light blue</option><option value="#fb923c">Orange</option><option value="custom" hidden>Custom</option></select></label>
+        </div>
+        <div id="pen-settings" class="tool-settings" hidden>
+          <label>Width <input id="pen-width" type="range" min="0.001" max="0.02" step="0.001" value="0.006"><output id="pen-width-value">0.6%</output></label>
+          <label>Color <input id="pen-color" type="color" value="#ef4444"></label>
+        </div>
       </section>
       <section class="panel-section overview-controls">
         <button id="overview-cycle" type="button">Slide overview: 2×2</button>
@@ -45,6 +53,6 @@
       </section>
     </aside>
   </main>
-  <footer><span id="page">0 / 0</span><span id="mode">Highlighter OFF</span></footer>
+  <footer><span id="page">0 / 0</span><span id="mode">Drawing tool OFF</span></footer>
   <script src="src/presentation.js"></script><script src="src/annotation.js"></script><script src="src/sync.js"></script><script src="src/marp-document.js"></script><script src="src/app.js"></script>
 </body></html>

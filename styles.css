@@ -42,10 +42,10 @@ body.presenter #presenter-panel { display:flex; min-width:0; flex-direction:colu
 .next-preview { position:relative; }
 .presenter-navigation { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:.5rem; }
 #presenter-page { min-width:4.5rem; text-align:center; font-variant-numeric:tabular-nums; }
-.highlighter-settings { display:grid; gap:.65rem; }
-.highlighter-settings h2 { margin-bottom:0; }
-.highlighter-settings label { display:grid; grid-template-columns:4rem 1fr auto; align-items:center; gap:.5rem; font-size:.85rem; }
-.highlighter-settings input[type=color] { width:100%; min-height:2rem; }
-.highlighter-settings select { grid-column:2 / -1; padding:.35rem; }
+.drawing-settings, .tool-settings { display:grid; gap:.65rem; }
+.drawing-settings h2 { margin-bottom:0; }
+.drawing-settings label { display:grid; grid-template-columns:4rem 1fr auto; align-items:center; gap:.5rem; font-size:.85rem; }
+.drawing-settings input[type=color] { width:100%; min-height:2rem; }
+.drawing-settings select { grid-column:2 / -1; padding:.35rem; }
 .overview-controls { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
 body.overview-active #ink { pointer-events:none; }

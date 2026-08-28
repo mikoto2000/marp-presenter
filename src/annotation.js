@@ -4,6 +4,7 @@
   else root.MarpPresenter = Object.assign(root.MarpPresenter || {}, api);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const HIGHLIGHTER_STYLE = Object.freeze({ color: '#ffeb3b', alpha: 0.32, widthRatio: 0.025 });
+  const PEN_STYLE = Object.freeze({ color: '#ef4444', alpha: 1, widthRatio: 0.006 });
   const HIGHLIGHTER_PRESETS = Object.freeze([
     Object.freeze({ name:'Yellow', color:'#ffeb3b' }),
     Object.freeze({ name:'Light green', color:'#86efac' }),
@@ -28,16 +29,18 @@
     constructor(idFactory) {
       this.strokes = new Map();
       this.generation = 0;
-      this.highlighterEnabled = false;
+      this.activeTool = null;
       this.idFactory = idFactory || (() => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`);
     }
     createId() { return this.idFactory(); }
-    enable() { this.highlighterEnabled = true; return true; }
-    disable() { this.highlighterEnabled = false; return false; }
-    reset() { this.strokes.clear(); this.generation = 0; }
-    start(id, widthRatio, point, generation, color = HIGHLIGHTER_STYLE.color) {
+    get highlighterEnabled() { return this.activeTool === 'highlighter'; }
+    set highlighterEnabled(enabled) { this.activeTool = enabled ? 'highlighter' : null; }
+    enable(tool = 'highlighter') { this.activeTool = tool; return tool; }
+    disable() { this.activeTool = null; return false; }
+    reset() { this.strokes.clear(); this.generation = 0; this.activeTool = null; }
+    start(id, widthRatio, point, generation, color = HIGHLIGHTER_STYLE.color, tool = 'highlighter') {
       if (generation !== this.generation) return false;
-      this.strokes.set(id, { id, widthRatio, color, points: [point], complete: false, generation });
+      this.strokes.set(id, { id, widthRatio, color, tool, points: [point], complete: false, generation });
       return true;
     }
     addPoints(id, points, generation) {
@@ -66,5 +69,5 @@
     }
   }
 
-  return { HIGHLIGHTER_STYLE, HIGHLIGHTER_PRESETS, normalizePoint, denormalizePoint, projectStroke, AnnotationModel };
+  return { HIGHLIGHTER_STYLE, HIGHLIGHTER_PRESETS, PEN_STYLE, normalizePoint, denormalizePoint, projectStroke, AnnotationModel };
 });

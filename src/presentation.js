@@ -37,6 +37,7 @@
     if (!event.ctrlKey && event.key === 'ArrowLeft') return 'previous';
     if (!event.ctrlKey && event.key === 'ArrowRight') return 'next';
     if (event.ctrlKey && key === 'i') return 'enable-highlighter';
+    if (event.ctrlKey && key === 'p') return 'enable-pen';
     if (event.ctrlKey && key === 'm') return 'clear';
     if (!event.ctrlKey && event.key === 'Escape') return 'disable-highlighter';
     return null;
