@@ -54,7 +54,7 @@ Markdownからは通常どおり相対参照します。
 
 ## Presenter View
 
-Presenter Viewには、経過時間、次のスライド、前後移動とページ番号、描画toolの設定を表示します。Highlighterは太さ、color picker、黄色・明るい緑・水色・オレンジのpresetを、Penは太さとcolor pickerを設定できます。選択した種類、太さ、色は、それ以降に描くInkへ適用され、Audienceにも同じ見た目で同期されます。
+Presenter Viewには、経過時間、次のスライド、前後移動とページ番号、描画toolの設定を表示します。HighlighterとPenのcontrolは縦並びで常時表示され、それぞれの**Use**ボタンで有効化します。Highlighterは太さ、color picker、黄色・明るい緑・水色・オレンジのpresetを、Penは太さとcolor pickerを設定できます。選択した種類、太さ、色は、それ以降に描くInkへ適用され、Audienceにも同じ見た目で同期されます。
 
 **Slide overview**は押すたびに`2×2`、`4×4`、`5×5`へ切り替わり、Audience Viewも同じ一覧表示になります。一覧内のスライドを選ぶか、**Return to presentation**を押すと両方のViewが通常表示へ戻ります。
 
