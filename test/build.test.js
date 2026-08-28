@@ -19,7 +19,7 @@ test('builds a single self-contained presentation tool HTML', () => {
   assert.match(html, /<kbd>Esc<\/kbd>/);
   assert.match(html, /same directory/i);
   assert.match(html, /<code>marp --template bare slides\.md -o slides\.html<\/code>/);
-  for (const id of ['presenter-timer','next-slide-root','previous-slide','next-slide','presenter-page','highlighter-width','highlighter-color','highlighter-preset','overview-cycle','overview-exit']) {
+  for (const id of ['presenter-timer','next-slide-root','previous-slide','next-slide','presenter-page','ink-tool','highlighter-width','highlighter-color','highlighter-preset','pen-width','pen-color','overview-cycle','overview-exit']) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
 });

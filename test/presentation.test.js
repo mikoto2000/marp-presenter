@@ -23,6 +23,10 @@ test('Ctrl+I enables and Escape disables the highlighter', () => {
   assert.equal(commandForKey({ key: 'Escape', ctrlKey: false }), 'disable-highlighter');
 });
 
+test('Ctrl+P enables the normal pen', () => {
+  assert.equal(commandForKey({ key:'p', ctrlKey:true }), 'enable-pen');
+});
+
 test('Ctrl+M maps to clear', () => {
   assert.equal(commandForKey({ key: 'm', ctrlKey: true }), 'clear');
 });

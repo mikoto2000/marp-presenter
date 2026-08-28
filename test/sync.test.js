@@ -16,7 +16,7 @@ test('applies slide and stroke protocol messages', () => {
     clear: m => calls.push(['clear', m.generation]), state: m => calls.push(['state', m.slideIndex])
   };
   applyMessage({ source:'marp-presentation-poc', type:'slide-change', slideIndex:1 }, target);
-  applyMessage({ source:'marp-presentation-poc', type:'stroke-start', strokeId:'s', widthRatio:.02, color:'#ffeb3b', point:{x:0,y:0}, generation:0 }, target);
+  applyMessage({ source:'marp-presentation-poc', type:'stroke-start', strokeId:'s', widthRatio:.02, color:'#ffeb3b', tool:'highlighter', point:{x:0,y:0}, generation:0 }, target);
   applyMessage({ source:'marp-presentation-poc', type:'stroke-points', strokeId:'s', points:[{x:1,y:1}], generation:0 }, target);
   applyMessage({ source:'marp-presentation-poc', type:'stroke-end', strokeId:'s', generation:0 }, target);
   assert.deepEqual(calls, [['slide',1], ['start','s'], ['points',1], ['end','s']]);
@@ -33,10 +33,11 @@ test('validates and applies synchronized overview layouts', () => {
   assert.equal(isMessage({source:'marp-presentation-poc',type:'overview-change',columns:3}),false);
 });
 
-test('rejects a stroke-start with an invalid highlighter color', () => {
+test('validates stroke color and drawing tool', () => {
   const base={source:'marp-presentation-poc',type:'stroke-start',strokeId:'s',widthRatio:.02,point:{x:0,y:0},generation:0};
-  assert.equal(isMessage({...base,color:'#ff8800'}),true);
-  assert.equal(isMessage({...base,color:'javascript:red'}),false);
+  assert.equal(isMessage({...base,color:'#ff8800',tool:'pen'}),true);
+  assert.equal(isMessage({...base,color:'javascript:red',tool:'pen'}),false);
+  assert.equal(isMessage({...base,color:'#ff8800',tool:'eraser'}),false);
 });
 
 test('state-sync captures slide, strokes and generation for reconnect', () => {

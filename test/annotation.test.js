@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { HIGHLIGHTER_PRESETS, normalizePoint, denormalizePoint, projectStroke, AnnotationModel } = require('../src/annotation.js');
+const { HIGHLIGHTER_PRESETS, PEN_STYLE, normalizePoint, denormalizePoint, projectStroke, AnnotationModel } = require('../src/annotation.js');
 
 const rect = { left: 100, top: 50, width: 400, height: 200 };
 
@@ -37,6 +37,18 @@ test('highlighter enable and disable are idempotent', () => {
   assert.equal(model.highlighterEnabled, false);
 });
 
+test('pen and highlighter are mutually exclusive drawing tools', () => {
+  const model=new AnnotationModel();
+  model.enable('pen');
+  assert.equal(model.activeTool,'pen');
+  assert.equal(model.highlighterEnabled,false);
+  model.enable('highlighter');
+  assert.equal(model.activeTool,'highlighter');
+  model.disable();
+  assert.equal(model.activeTool,null);
+  assert.deepEqual(PEN_STYLE,{color:'#ef4444',alpha:1,widthRatio:.006});
+});
+
 test('new presentation resets strokes and generation', () => {
   const model = new AnnotationModel();
   model.start('old', .02, {x:0,y:0}, 0); model.clear(4);
@@ -51,6 +63,12 @@ test('stroke captures selected color and relative width', () => {
   assert.equal(model.strokes.get('styled').color, '#7dd3fc');
   assert.equal(model.strokes.get('styled').widthRatio, .04);
   assert.deepEqual(HIGHLIGHTER_PRESETS.map(item=>item.name), ['Yellow','Light green','Light blue','Orange']);
+});
+
+test('stroke captures its drawing tool', () => {
+  const model=new AnnotationModel();
+  model.start('pen',.006,{x:.1,y:.2},0,'#ef4444','pen');
+  assert.equal(model.strokes.get('pen').tool,'pen');
 });
 
 test('stroke ids are unique', () => {
