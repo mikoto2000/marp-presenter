@@ -27,8 +27,10 @@ test('Ctrl+P enables the normal pen', () => {
   assert.equal(commandForKey({ key:'p', ctrlKey:true }), 'enable-pen');
 });
 
-test('Ctrl+M maps to clear', () => {
+test('Ctrl+M and E map to clear', () => {
   assert.equal(commandForKey({ key: 'm', ctrlKey: true }), 'clear');
+  assert.equal(commandForKey({ key: 'e', ctrlKey: false }), 'clear');
+  assert.equal(commandForKey({ key: 'e', ctrlKey: true }), null);
 });
 
 test('Presenter View requests a dedicated popup window', () => {
